@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alierofootball | Official AFA20 Player Registry</title>
+  <style>
+    :root { --navy:#0B1F3A; --navy-mid:#163560; --gold:#E5A93C; --teal:#2E5B6B; --bg:#F4F7FB; --white:#FFFFFF; --text:#1A202C; --muted:#4A5568; --border:#CBD5E0; --success:#1E7E34; --danger:#C53030; --warn:#B7791F; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { background:var(--bg); color:var(--text); line-height:1.5; }
+    header { background:var(--navy); color:var(--white); padding:0.85rem 1rem; position:sticky; top:0; z-index:100; border-bottom:3px solid var(--gold); }
+    .nav-wrap { max-width:1200px; margin:auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; }
+    .brand { display:flex; align-items:center; gap:0.65rem; text-decoration:none; color:var(--white); }
+    .brand img { width:42px; height:42px; border-radius:50%; object-fit:cover; border:2px solid var(--gold); }
+    .brand-text strong { display:block; font-size:1rem; }
+    .brand-text span { font-size:0.7rem; color:var(--gold); text-transform:uppercase; letter-spacing:1px; }
+    nav { display:flex; gap:0.35rem; flex-wrap:wrap; }
+    nav button { background:transparent; border:1px solid transparent; color:var(--white); padding:0.4rem 0.7rem; border-radius:6px; cursor:pointer; font-weight:600; font-size:0.85rem; }
+    nav button:hover, nav button.active { background:var(--navy-mid); border-color:var(--gold); color:var(--gold); }
+    .hero { background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 100%); color:var(--white); padding:2.5rem 1.25rem; text-align:center; }
+    .hero-badge { display:inline-block; background:rgba(229,169,60,0.18); color:var(--gold); border:1px solid var(--gold); padding:0.25rem 0.75rem; border-radius:99px; font-size:0.75rem; font-weight:700; margin-bottom:0.85rem; }
+    .hero h1 { font-size:1.95rem; margin-bottom:0.65rem; }
+    .hero p { max-width:650px; margin:0 auto 1.25rem; color:#E2E8F0; font-size:0.95rem; }
+    .hero-actions { display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap; }
+    main { max-width:1200px; margin:1.5rem auto; padding:0 0.85rem; }
+    .section { display:none; }
+    .section.active { display:block; }
+    .card { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:1.15rem; margin-bottom:1.15rem; box-shadow:0 2px 6px rgba(11,31,58,0.05); }
+    .card h2, .card h3 { color:var(--navy); margin-bottom:0.75rem; }
+    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.85rem; margin-bottom:1.15rem; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.15rem; }
+    .stat-box { background:var(--white); border-left:4px solid var(--navy); padding:0.9rem; border-radius:8px; border:1px solid var(--border); }
+    .stat-box.gold { border-left-color:var(--gold); }
+    .stat-box .num { font-size:1.55rem; font-weight:800; color:var(--navy); }
+    .stat-box .lbl { font-size:0.75rem; color:var(--muted); text-transform:uppercase; font-weight:700; }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem; }
+    label { display:block; font-size:0.8rem; font-weight:700; color:var(--navy); margin-bottom:0.2rem; }
+    input, select { width:100%; padding:0.55rem 0.7rem; border:1px solid var(--border); border-radius:6px; font-size:0.9rem; }
+    .btn { background:var(--navy); color:var(--white); border:none; padding:0.55rem 1rem; border-radius:6px; font-weight:700; cursor:pointer; font-size:0.88rem; }
+    .btn-gold { background:var(--gold); color:var(--navy); }
+    .btn-outline { background:transparent; border:1.5px solid var(--navy); color:var(--navy); }
+    .btn-sm { padding:0.3rem 0.55rem; font-size:0.76rem; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    th, td { padding:0.6rem; text-align:left; border-bottom:1px solid var(--border); }
+    th { background:var(--navy); color:var(--white); font-size:0.75rem; text-transform:uppercase; }
+    .badge { display:inline-block; padding:0.2rem 0.5rem; border-radius:99px; font-size:0.72rem; font-weight:700; }
+    .badge-valid { background:#C6F6D5; color:var(--success); }
+    .badge-expired, .badge-suspended { background:#FED7D7; color:var(--danger); }
+    .badge-unpaid { background:#FEFCBF; color:var(--warn); }
+    .alert { padding:0.75rem; border-radius:6px; margin-bottom:0.9rem; font-size:0.88rem; font-weight:600; }
+    .alert-err { background:#FED7D7; color:var(--danger); }
+    .alert-ok { background:#C6F6D5; color:var(--success); }
+    .verify-box { max-width:460px; margin:1.15rem auto; border:2px solid var(--navy); border-radius:12px; overflow:hidden; background:var(--white); }
+    .verify-head { background:var(--navy); color:var(--white); padding:0.9rem; display:flex; align-items:center; gap:0.7rem; }
+    .verify-head img { width:40px; height:40px; object-fit:contain; background:var(--white); border-radius:50%; padding:2px; }
+    .verify-body { padding:1.15rem; text-align:center; }
+    .verify-photo { width:92px; height:108px; object-fit:cover; border:2px solid var(--navy); border-radius:6px; margin-bottom:0.65rem; }
+    footer { background:var(--navy); color:#CBD5E0; text-align:center; padding:1.35rem 1rem; margin-top:2.5rem; font-size:0.82rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="nav-wrap">
+    <a href="#" class="brand" onclick="showTab('home')">
+      <img src="/static/assets/website_logo.png" onerror="this.style.display='none'" alt="Logo" />
+      <div class="brand-text">
+        <strong>ALIEROFOOTBALL</strong>
+        <span>Official AFA20 Player Registry</span>
+      </div>
+    </a>
+    <nav>
+      <button class="active" onclick="showTab('home', this)">Home</button>
+      <button onclick="showTab('players', this)">Players</button>
+      <button onclick="showTab('clubs', this)">Clubs</button>
+      <button onclick="showTab('verify', this)">Verify ID</button>
+      <button onclick="showTab('admin', this)">Admin Portal</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="tab-home" class="section active">
+    <div class="hero card">
+      <div class="hero-badge">ALIERO FOOTBALL ASSOCIATION (AFA) &times; WORLDCLASSQWALLO</div>
+      <h1>Every Player. One Verified Identity.</h1>
+      <p>The official digital player registration, club administration, and QR-code identity verification platform for the 20 participating clubs of the Aliero Football Association (AFA20).</p>
+      <div class="hero-actions">
+        <button class="btn btn-gold" onclick="showTab('verify')">Verify a Player ID</button>
+        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('players')">Browse Players</button>
+      </div>
+    </div>
+    <div class="grid-4">
+      <div class="stat-box"><div class="num" id="home-players">0</div><div class="lbl">Registered Players</div></div>
+      <div class="stat-box gold"><div class="num" id="home-clubs">0</div><div class="lbl">AFA20 Clubs</div></div>
+      <div class="stat-box"><div class="num">U-17 &amp; Senior</div><div class="lbl">Official Categories</div></div>
+      <div class="stat-box gold"><div class="num">19 Dec 2026</div><div class="lbl">Joint Official Launch</div></div>
+    </div>
+  </section>
+
+  <section id="tab-players" class="section">
+    <div class="card">
+      <h2>Official Player Directory</h2>
+      <div class="form-grid" style="margin-bottom:0.9rem;">
+        <div><label>Search Name or Reg. No.</label><input type="text" id="pub-search" placeholder="e.g. AFA001APR" oninput="loadPublicPlayers()" /></div>
+        <div><label>Club</label><select id="pub-club" onchange="loadPublicPlayers()"><option value="">All Clubs</option></select></div>
+        <div><label>Category</label><select id="pub-cat" onchange="loadPublicPlayers()"><option value="">All</option><option value="U-17">U-17</option><option value="Senior">Senior</option></select></div>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Reg. No.</th><th>Player Name</th><th>Club</th><th>Pos</th><th>Cat</th><th>Age</th><th>Status</th></tr></thead><tbody id="pub-players-body"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-clubs" class="section">
+    <div class="card">
+      <h2>Participating AFA20 Clubs</h2>
+      <div class="table-wrap">
+        <table><thead><tr><th>Code</th><th>Club Name</th><th>Scope</th><th>U-17</th><th>Senior</th><th>Total</th></tr></thead><tbody id="pub-clubs-body"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-verify" class="section">
+    <div class="card" style="max-width:520px;margin:auto;">
+      <h2>Official Player ID Verification</h2>
+      <div style="display:flex;gap:0.5rem;">
+        <input type="text" id="verify-input" placeholder="e.g. AFA001APR" />
+        <button class="btn" onclick="verifyPlayer()">Verify</button>
+      </div>
+      <div id="verify-output"></div>
+    </div>
+  </section>
+
+  <section id="tab-admin" class="section">
+    <div id="admin-login-box" class="card" style="max-width:400px;margin:auto;">
+      <h2>Founder &amp; Admin Sign In</h2>
+      <div id="login-msg"></div>
+      <div style="margin-bottom:0.75rem;"><label>Username</label><input type="text" id="login-user" placeholder="superadmin" /></div>
+      <div style="margin-bottom:1rem;"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" /></div>
+      <button class="btn" style="width:100%;" onclick="adminLogin()">Sign In</button>
+    </div>
+
+    <div id="admin-workspace" style="display:none;">
+      <div id="admin-alert"></div>
+        
