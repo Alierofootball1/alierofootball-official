@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+python-multipart
+qrcode[pil]
+reportlab
+pillow
+passlib[bcrypt]
+bcrypt
+PyJWT
