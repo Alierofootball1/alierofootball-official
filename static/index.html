@@ -17,15 +17,15 @@
     nav { display:flex; gap:0.35rem; flex-wrap:wrap; }
     nav button { background:transparent; border:1px solid transparent; color:var(--white); padding:0.4rem 0.7rem; border-radius:6px; cursor:pointer; font-weight:600; font-size:0.85rem; }
     nav button:hover, nav button.active { background:var(--navy-mid); border-color:var(--gold); color:var(--gold); }
-    .hero { background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 100%); color:var(--white); padding:2.5rem 1.25rem; text-align:center; }
-    .hero-badge { display:inline-block; background:rgba(229,169,60,0.18); color:var(--gold); border:1px solid var(--gold); padding:0.25rem 0.75rem; border-radius:99px; font-size:0.75rem; font-weight:700; margin-bottom:0.85rem; }
-    .hero h1 { font-size:1.95rem; margin-bottom:0.65rem; }
+    .card { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:1.15rem; margin-bottom:1.15rem; box-shadow:0 2px 6px rgba(11,31,58,0.05); }
+    .hero { background:linear-gradient(135deg,#0B1F3A 0%,#163560 100%) !important; color:#FFFFFF !important; padding:2.5rem 1.25rem; text-align:center; border-radius:10px; margin-bottom:1.15rem; border:2px solid var(--gold); }
+    .hero-badge { display:inline-block; background:rgba(229,169,60,0.2); color:var(--gold); border:1px solid var(--gold); padding:0.25rem 0.75rem; border-radius:99px; font-size:0.75rem; font-weight:700; margin-bottom:0.85rem; }
+    .hero h1 { font-size:1.95rem; margin-bottom:0.65rem; color:#FFFFFF; }
     .hero p { max-width:650px; margin:0 auto 1.25rem; color:#E2E8F0; font-size:0.95rem; }
     .hero-actions { display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap; }
     main { max-width:1200px; margin:1.5rem auto; padding:0 0.85rem; }
     .section { display:none; }
     .section.active { display:block; }
-    .card { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:1.15rem; margin-bottom:1.15rem; box-shadow:0 2px 6px rgba(11,31,58,0.05); }
     .card h2, .card h3 { color:var(--navy); margin-bottom:0.75rem; }
     .grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.85rem; margin-bottom:1.15rem; }
     .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.15rem; }
@@ -71,24 +71,24 @@
       </div>
     </a>
     <nav>
-      <button class="active" onclick="showTab('home', this)">Home</button>
-      <button onclick="showTab('players', this)">Players</button>
-      <button onclick="showTab('clubs', this)">Clubs</button>
-      <button onclick="showTab('verify', this)">Verify ID</button>
-      <button onclick="showTab('admin', this)">Admin Portal</button>
+      <button id="nav-home" class="active" onclick="showTab('home', this)">Home</button>
+      <button id="nav-players" onclick="showTab('players', this)">Players</button>
+      <button id="nav-clubs" onclick="showTab('clubs', this)">Clubs</button>
+      <button id="nav-verify" onclick="showTab('verify', this)">Verify ID</button>
+      <button id="nav-admin" onclick="showTab('admin', this)">Admin Portal</button>
     </nav>
   </div>
 </header>
 
 <main>
   <section id="tab-home" class="section active">
-    <div class="hero card">
+    <div class="hero">
       <div class="hero-badge">ALIERO FOOTBALL ASSOCIATION (AFA) &times; WORLDCLASSQWALLO</div>
       <h1>Every Player. One Verified Identity.</h1>
       <p>The official digital player registration, club administration, and QR-code identity verification platform for the 20 participating clubs of the Aliero Football Association (AFA20).</p>
       <div class="hero-actions">
-        <button class="btn btn-gold" onclick="showTab('verify')">Verify a Player ID</button>
-        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('players')">Browse Players</button>
+        <button class="btn btn-gold" onclick="showTab('verify', document.getElementById('nav-verify'))">Verify a Player ID</button>
+        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('players', document.getElementById('nav-players'))">Browse Players</button>
       </div>
     </div>
     <div class="grid-4">
@@ -139,9 +139,4 @@
       <div id="login-msg"></div>
       <div style="margin-bottom:0.75rem;"><label>Username</label><input type="text" id="login-user" placeholder="superadmin" /></div>
       <div style="margin-bottom:1rem;"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" /></div>
-      <button class="btn" style="width:100%;" onclick="adminLogin()">Sign In</button>
-    </div>
-
-    <div id="admin-workspace" style="display:none;">
-      <div id="admin-alert"></div>
-        
+      
