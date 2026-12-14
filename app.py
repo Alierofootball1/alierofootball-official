@@ -1,4 +1,5 @@
 import os
+import json
 import shutil
 import hashlib
 import hmac
@@ -9,7 +10,7 @@ import jwt
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy import create_engine, Column, Integer, String, Date, DateTime, ForeignKey, Float, Text, inspect, text
 from sqlalchemy.orm import sessionmaker, declarative_base, relationship, Session
@@ -107,45 +108,59 @@ class Competition(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(120), nullable=False)
     season = Column(String(40), default="2026")
-    comp_format = Column(String(40), default="League")  # League, Group + Knockout, Knockout
+    format_type = Column(String(40), default="League")
     category = Column(String(20), default="Senior")
-    is_flagship = Column(Integer, default=0)
+    status = Column(String(20), default="ONGOING")
+    champion = Column(String(120), default="")
     description = Column(Text, default="")
-    champion = Column(String(120), default="Ongoing / TBD")
 
-class MatchFixture(Base):
+class Match(Base):
     __tablename__ = "matches"
     id = Column(Integer, primary_key=True, index=True)
     competition_id = Column(Integer, ForeignKey("competitions.id"), nullable=False)
-    stage = Column(String(60), default="Matchday 1")  # Matchday 1, Group A, Quarter-final, Semi-final, Third-place, Final
-    match_date = Column(String(30), nullable=False)
-    kickoff_time = Column(String(20), default="16:00")
-    venue = Column(String(100), default="Aliero Township Stadium")
+    stage = Column(String(40), default="League Match")
+    group_name = Column(String(20), default="")
     home_club_id = Column(Integer, ForeignKey("clubs.id"), nullable=False)
     away_club_id = Column(Integer, ForeignKey("clubs.id"), nullable=False)
+    match_date = Column(String(20), nullable=False)
+    kickoff_time = Column(String(15), default="16:00")
+    venue = Column(String(100), default="Aliero Township Stadium")
+    status = Column(String(20), default="SCHEDULED")
     home_score = Column(Integer, default=0)
     away_score = Column(Integer, default=0)
-    status = Column(String(20), default="SCHEDULED")  # SCHEDULED, LIVE, COMPLETED
     goalscorers = Column(Text, default="")
     match_report = Column(Text, default="")
+    competition = relationship("Competition")
+    home_club = relationship("Club", foreign_keys=[home_club_id])
+    away_club = relationship("Club", foreign_keys=[away_club_id])
 
-class NewsArticle(Base):
-    __tablename__ = "news_articles"
+class NewsPost(Base):
+    __tablename__ = "news_posts"
     id = Column(Integer, primary_key=True, index=True)
-    title = Column(String(200), nullable=False)
+    title = Column(String(180), nullable=False)
     category = Column(String(50), default="Competition Update")
     summary = Column(Text, nullable=False)
-    author = Column(String(80), default="WorldclassQwallo Desk")
+    author = Column(String(80), default="WorldclassQwallo Editorial")
     published_at = Column(DateTime, default=datetime.utcnow)
 
 class ArchiveRecord(Base):
     __tablename__ = "archive_records"
     id = Column(Integer, primary_key=True, index=True)
-    year_or_era = Column(String(40), nullable=False)
     title = Column(String(180), nullable=False)
-    competition_or_club = Column(String(120), default="Aliero Football")
+    year_or_era = Column(String(40), nullable=False)
+    category = Column(String(50), default="Tournament Winner")
+    verification_status = Column(String(20), default="Unverified")
     details = Column(Text, nullable=False)
-    verification_status = Column(String(30), default="Verified")  # Verified or Unverified
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id = Column(Integer, primary_key=True, index=True)
+    player_id = Column(Integer, ForeignKey("players.id"), unique=True, nullable=False)
+    amount_ngn = Column(Float, default=0.0, nullable=False)
+    status = Column(String(20), default="EXEMPT", nullable=False)
+    payment_reference = Column(String(100), nullable=True)
+    payment_date = Column(DateTime, nullable=True)
+    recorded_by = Column(String(60), nullable=True)
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
@@ -198,7 +213,9 @@ def add_three_years(issue_date: date) -> date:
 
 def normalize_category(cat: str) -> str:
     c = (cat or "").strip().upper().replace("-", "")
-    return "U17" if c == "U17" else "Senior"
+    if c == "U17":
+        return "U17"
+    return "Senior"
 
 def generate_unique_reg_number(db: Session, club_code: str, custom_reg: Optional[str] = None) -> str:
     if custom_reg and custom_reg.strip():
@@ -206,6 +223,7 @@ def generate_unique_reg_number(db: Session, club_code: str, custom_reg: Optional
         if db.query(Player).filter(Player.registration_number == candidate).first():
             raise HTTPException(status_code=400, detail=f"Registration number {candidate} already exists.")
         return candidate
+
     clean_code = (club_code or "ALR").strip().upper()[:3]
     seq = db.query(Player).count() + 1
     while True:
@@ -244,28 +262,34 @@ def seed_initial_data():
 
         if db.query(Competition).count() == 0:
             comps = [
-                ("Aliero Premier League", "2026", "League", "Senior", 1, "Flagship annual league competition for Aliero football clubs."),
-                ("Aliero Champions League", "2026", "Group + Knockout", "Senior", 0, "Premier cup tournament featuring group stages and knockout rounds."),
-                ("Ramadan Cup", "2026", "Knockout", "Both", 0, "Annual Ramadan grassroots football tournament across Aliero."),
-                ("Maraqi Competition (Babbar Sallah)", "2026", "Knockout", "Both", 0, "Traditional Babbar Sallah festival tournament in Aliero."),
+                ("Aliero Premier League", "2026", "League", "Senior", "ONGOING", "Flagship annual league competition of Aliero."),
+                ("Aliero Champions League", "2026", "Group + Knockout", "Senior", "UPCOMING", "Elite tournament featuring group stages and knockout rounds."),
+                ("Ramadan Cup", "2026", "Group + Knockout", "Senior", "UPCOMING", "Annual Ramadan grassroots tournament across Aliero."),
+                ("Maraqi Competition (Babbar Sallah)", "2026", "Knockout", "Senior", "UPCOMING", "Traditional Babbar Sallah festival football competition."),
             ]
-            for name, season, fmt, cat, flag, desc in comps:
-                db.add(Competition(name=name, season=season, comp_format=fmt, category=cat, is_flagship=flag, description=desc))
+            for name, season, fmt, cat, st, desc in comps:
+                db.add(Competition(name=name, season=season, format_type=fmt, category=cat, status=st, description=desc))
             db.commit()
 
-        if db.query(NewsArticle).count() == 0:
-            db.add(NewsArticle(
-                title="WorldclassQwallo Digital Football Records System Launches in Aliero",
-                category="Platform Announcement",
-                summary="WorldclassQwallo has launched official digital player documentation, club archiving, competition tracking, and AFA ID verification for Aliero, Kebbi State.",
-                author="WorldclassQwallo Editorial Desk",
+        if db.query(NewsPost).count() == 0:
+            db.add(NewsPost(
+                title="WorldclassQwallo Digital Records System Launches for Aliero Football",
+                category="Official Announcement",
+                summary="WorldclassQwallo has commenced digital player documentation, club archiving, competition tracking, and AFA ID verification across Aliero, Kebbi State.",
+                author="WorldclassQwallo Desk",
             ))
             db.commit()
 
 seed_initial_data()
 
 app = FastAPI(title="WorldclassQwallo — Aliero Grassroots Football Platform")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
@@ -287,7 +311,7 @@ def get_user_from_token_str(token: str, db: Session) -> User:
             raise HTTPException(status_code=401, detail="Invalid session")
         return user
     except Exception:
-        raise HTTPException(status_code=401, detail="Unauthorized PDF access")
+        raise HTTPException(status_code=401, detail="Unauthorized access")
 
 def require_roles(user: User, allowed_roles: list[str]):
     if user.role not in allowed_roles and user.role != "Super Administrator":
@@ -310,7 +334,14 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     if not user or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid username or password")
     token = jwt.encode({"sub": user.username, "role": user.role}, SECRET_KEY, algorithm="HS256")
-    return {"access_token": token, "token_type": "bearer", "username": user.username, "full_name": user.full_name, "role": user.role}
+    log_audit(db, user.username, "ADMIN_LOGIN", user.role, "Signed into control panel")
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "username": user.username,
+        "full_name": user.full_name,
+        "role": user.role,
+    }
 
 @app.get("/api/public/summary")
 def public_summary(db: Session = Depends(get_db)):
@@ -318,7 +349,7 @@ def public_summary(db: Session = Depends(get_db)):
         "total_players": db.query(Player).count(),
         "total_clubs": db.query(Club).count(),
         "total_competitions": db.query(Competition).count(),
-        "live_matches": db.query(MatchFixture).filter(MatchFixture.status == "LIVE").count(),
+        "live_matches": db.query(Match).filter(Match.status == "LIVE").count(),
     }
 
 @app.get("/api/public/clubs")
@@ -390,13 +421,21 @@ async def admin_create_club(
     return {"id": club.id, "name": club.name, "code": club.code}
 
 @app.get("/api/public/players")
-def public_players(q: Optional[str] = Query(None), club_id: Optional[int] = Query(None), category: Optional[str] = Query(None), db: Session = Depends(get_db)):
+def public_players(
+    q: Optional[str] = Query(None),
+    club_id: Optional[int] = Query(None),
+    category: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
     query = db.query(Player)
     if club_id:
         query = query.filter(Player.club_id == club_id)
     if category:
         norm = normalize_category(category)
-        query = query.filter(Player.category.in_(["U17", "U-17"])) if norm == "U17" else query.filter(Player.category == "Senior")
+        if norm == "U17":
+            query = query.filter(Player.category.in_(["U17", "U-17"]))
+        else:
+            query = query.filter(Player.category == "Senior")
     players = query.order_by(Player.id.desc()).all()
 
     result = []
@@ -425,8 +464,10 @@ def verify_player_id(reg_number: str, db: Session = Depends(get_db)):
     p = db.query(Player).filter(Player.registration_number == reg_number.strip().upper()).first()
     if not p:
         raise HTTPException(status_code=404, detail="Player not found")
+
     eff_status = "EXPIRED" if p.expiry_date < date.today() else p.status
     public_status = "ACTIVE" if eff_status in ["ACTIVE", "VALID"] else eff_status
+
     return {
         "reg_number": p.registration_number,
         "full_name": p.full_name,
@@ -476,8 +517,10 @@ async def admin_register_player(
     db: Session = Depends(get_db),
 ):
     require_roles(user, ["Super Administrator", "Registration Administrator"])
+
     if not full_name.strip():
         raise HTTPException(status_code=400, detail="Player full name is required.")
+
     try:
         birth_date = date.fromisoformat(dob)
     except ValueError:
@@ -485,8 +528,12 @@ async def admin_register_player(
 
     age = calc_age(birth_date)
     norm_cat = normalize_category(category)
+
     if norm_cat == "U17" and age >= 17:
-        raise HTTPException(status_code=400, detail=f"U17 Age Verification Failed: Player is {age} years old. U17 players must be under 17.")
+        raise HTTPException(
+            status_code=400,
+            detail=f"U17 Age Verification Failed: Player is {age} years old. U17 players must be under 17.",
+        )
     if age < 10 or age > 55:
         raise HTTPException(status_code=400, detail=f"Please check Date of Birth (calculated age: {age} years).")
 
@@ -495,6 +542,7 @@ async def admin_register_player(
         raise HTTPException(status_code=404, detail="Selected club does not exist.")
 
     reg_no = generate_unique_reg_number(db, club.code, custom_reg_number)
+
     saved_photo = None
     if photo and photo.filename:
         ext = os.path.splitext(photo.filename)[1].lower() or ".jpg"
@@ -507,6 +555,7 @@ async def admin_register_player(
 
     issue_dt = date.today()
     exp_dt = add_three_years(issue_dt)
+
     new_player = Player(
         registration_number=reg_no,
         full_name=full_name.strip(),
@@ -532,16 +581,25 @@ async def admin_register_player(
         notes="Initial AFA registration via WorldclassQwallo",
     ))
     db.commit()
+
     log_audit(db, user.username, "REGISTER_PLAYER", reg_no, f"{new_player.full_name} ({norm_cat}) -> {club.name}")
-    return {"id": new_player.id, "reg_number": new_player.registration_number, "full_name": new_player.full_name, "expiry_date": exp_dt.strftime("%d %b %Y")}
+
+    return {
+        "id": new_player.id,
+        "reg_number": new_player.registration_number,
+        "full_name": new_player.full_name,
+        "expiry_date": exp_dt.strftime("%d %b %Y"),
+    }
 
 @app.get("/api/admin/players/{player_id}/card")
 def download_afa_player_card(player_id: int, token: str = Query(...), db: Session = Depends(get_db)):
     user = get_user_from_token_str(token, db)
     require_roles(user, ["Super Administrator", "Registration Administrator"])
+
     p = db.query(Player).filter(Player.id == player_id).first()
     if not p:
         raise HTTPException(status_code=404, detail="Player not found")
+
     card_data = [{
         "registration_number": p.registration_number,
         "full_name": p.full_name,
@@ -553,25 +611,30 @@ def download_afa_player_card(player_id: int, token: str = Query(...), db: Sessio
         "position": p.position,
         "photo_path": p.photo_path or "",
     }]
+
     pdf_buf = build_afa_id_pdf(card_data)
     log_audit(db, user.username, "GENERATE_ID_CARD", p.registration_number, "Downloaded official AFA ID PDF")
-    return StreamingResponse(pdf_buf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="AFA_ID_{p.registration_number}.pdf"'})
+    return StreamingResponse(
+        pdf_buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="AFA_ID_{p.registration_number}.pdf"'},
+    )
 
-# ================= STAGE 7: COMPETITIONS, FIXTURES, LIVE SCORES & STANDINGS =================
+# ==================== STAGE 7: COMPETITIONS, FIXTURES, LIVE SCORES & TABLES ====================
 
 @app.get("/api/public/competitions")
 def public_competitions(db: Session = Depends(get_db)):
-    comps = db.query(Competition).order_by(Competition.is_flagship.desc(), Competition.id.asc()).all()
+    comps = db.query(Competition).order_by(Competition.id.asc()).all()
     return [
         {
             "id": c.id,
             "name": c.name,
             "season": c.season,
-            "comp_format": c.comp_format,
+            "format_type": c.format_type,
             "category": c.category,
-            "is_flagship": bool(c.is_flagship),
-            "description": c.description,
+            "status": c.status,
             "champion": c.champion,
+            "description": c.description,
         }
         for c in comps
     ]
@@ -580,48 +643,61 @@ def public_competitions(db: Session = Depends(get_db)):
 def admin_create_competition(
     name: str = Form(...),
     season: str = Form("2026"),
-    comp_format: str = Form("League"),
+    format_type: str = Form("League"),
     category: str = Form("Senior"),
+    status: str = Form("ONGOING"),
+    champion: str = Form(""),
     description: str = Form(""),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     require_roles(user, ["Super Administrator", "Competition Administrator"])
-    comp = Competition(name=name.strip(), season=season.strip(), comp_format=comp_format.strip(), category=category.strip(), description=description.strip())
+    comp = Competition(
+        name=name.strip(),
+        season=season.strip(),
+        format_type=format_type.strip(),
+        category=category.strip(),
+        status=status.strip().upper(),
+        champion=champion.strip(),
+        description=description.strip(),
+    )
     db.add(comp)
     db.commit()
     db.refresh(comp)
-    log_audit(db, user.username, "CREATE_COMPETITION", comp.name, f"{comp.season} ({comp.comp_format})")
+    log_audit(db, user.username, "CREATE_COMPETITION", comp.name, f"{comp.season} ({comp.format_type})")
     return {"id": comp.id, "name": comp.name}
 
 @app.get("/api/public/matches")
-def public_matches(competition_id: Optional[int] = Query(None), status: Optional[str] = Query(None), db: Session = Depends(get_db)):
-    q = db.query(MatchFixture)
+def public_matches(
+    competition_id: Optional[int] = Query(None),
+    status: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Match)
     if competition_id:
-        q = q.filter(MatchFixture.competition_id == competition_id)
+        query = query.filter(Match.competition_id == competition_id)
     if status:
-        q = q.filter(MatchFixture.status == status.upper())
-    matches = q.order_by(MatchFixture.id.desc()).all()
-    club_map = {c.id: c.name for c in db.query(Club).all()}
-    comp_map = {c.id: c.name for c in db.query(Competition).all()}
+        query = query.filter(Match.status == status.strip().upper())
+    matches = query.order_by(Match.id.desc()).all()
     return [
         {
             "id": m.id,
             "competition_id": m.competition_id,
-            "competition_name": comp_map.get(m.competition_id, "Competition"),
+            "competition_name": m.competition.name if m.competition else "-",
             "stage": m.stage,
+            "group_name": m.group_name,
+            "home_club_id": m.home_club_id,
+            "home_club": m.home_club.name if m.home_club else "-",
+            "away_club_id": m.away_club_id,
+            "away_club": m.away_club.name if m.away_club else "-",
             "match_date": m.match_date,
             "kickoff_time": m.kickoff_time,
             "venue": m.venue,
-            "home_club_id": m.home_club_id,
-            "home_club": club_map.get(m.home_club_id, "Home"),
-            "away_club_id": m.away_club_id,
-            "away_club": club_map.get(m.away_club_id, "Away"),
+            "status": m.status,
             "home_score": m.home_score,
             "away_score": m.away_score,
-            "status": m.status,
-            "goalscorers": m.goalscorers or "",
-            "match_report": m.match_report or "",
+            "goalscorers": m.goalscorers,
+            "match_report": m.match_report,
         }
         for m in matches
     ]
@@ -629,108 +705,125 @@ def public_matches(competition_id: Optional[int] = Query(None), status: Optional
 @app.post("/api/admin/matches")
 def admin_create_match(
     competition_id: int = Form(...),
-    stage: str = Form("Matchday 1"),
+    stage: str = Form("League Match"),
+    group_name: str = Form(""),
+    home_club_id: int = Form(...),
+    away_club_id: int = Form(...),
     match_date: str = Form(...),
     kickoff_time: str = Form("16:00"),
     venue: str = Form("Aliero Township Stadium"),
-    home_club_id: int = Form(...),
-    away_club_id: int = Form(...),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    require_roles(user, ["Super Administrator", "Competition Administrator"])
-    if home_club_id == away_club_id:
-        raise HTTPException(status_code=400, detail="Home club and Away club cannot be the same.")
-    m = MatchFixture(
-        competition_id=competition_id,
-        stage=stage.strip(),
-        match_date=match_date.strip(),
-        kickoff_time=kickoff_time.strip(),
-        venue=venue.strip(),
-        home_club_id=home_club_id,
-        away_club_id=away_club_id,
-        status="SCHEDULED",
-    )
-    db.add(m)
-    db.commit()
-    db.refresh(m)
-    log_audit(db, user.username, "CREATE_FIXTURE", f"Match #{m.id}", f"Comp {competition_id} | {stage}")
-    return {"id": m.id, "message": "Fixture scheduled"}
-
-@app.post("/api/admin/matches/{match_id}/score")
-def admin_update_match_score(
-    match_id: int,
-    home_score: int = Form(...),
-    away_score: int = Form(...),
-    status: str = Form(...),
+    status: str = Form("SCHEDULED"),
+    home_score: int = Form(0),
+    away_score: int = Form(0),
     goalscorers: str = Form(""),
     match_report: str = Form(""),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     require_roles(user, ["Super Administrator", "Competition Administrator"])
-    m = db.query(MatchFixture).filter(MatchFixture.id == match_id).first()
-    if not m:
-        raise HTTPException(status_code=404, detail="Match not found")
-    norm_status = status.strip().upper()
-    if norm_status not in ["SCHEDULED", "LIVE", "COMPLETED"]:
-        raise HTTPException(status_code=400, detail="Status must be SCHEDULED, LIVE, or COMPLETED.")
-    m.home_score = max(0, home_score)
-    m.away_score = max(0, away_score)
-    m.status = norm_status
-    m.goalscorers = goalscorers.strip()
-    m.match_report = match_report.strip()
+    if home_club_id == away_club_id:
+        raise HTTPException(status_code=400, detail="Home and Away clubs must be different.")
+    m = Match(
+        competition_id=competition_id,
+        stage=stage.strip(),
+        group_name=group_name.strip(),
+        home_club_id=home_club_id,
+        away_club_id=away_club_id,
+        match_date=match_date.strip(),
+        kickoff_time=kickoff_time.strip(),
+        venue=venue.strip(),
+        status=status.strip().upper(),
+        home_score=home_score,
+        away_score=away_score,
+        goalscorers=goalscorers.strip(),
+        match_report=match_report.strip(),
+    )
+    db.add(m)
     db.commit()
-    log_audit(db, user.username, "UPDATE_MATCH_SCORE", f"Match #{m.id}", f"{m.home_score}-{m.away_score} ({m.status})")
-    return {"id": m.id, "status": m.status, "score": f"{m.home_score} - {m.away_score}"}
+    db.refresh(m)
+    log_audit(db, user.username, "CREATE_MATCH", f"Match #{m.id}", f"Status: {m.status}")
+    return {"id": m.id, "status": m.status}
+
+@app.put("/api/admin/matches/{match_id}")
+def admin_update_match(
+    match_id: int,
+    status: str = Form(...),
+    home_score: int = Form(0),
+    away_score: int = Form(0),
+    goalscorers: str = Form(""),
+    match_report: str = Form(""),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_roles(user, ["Super Administrator", "Competition Administrator"])
+    m = db.query(Match).filter(Match.id == match_id).first()
+    if not m:
+        raise HTTPException(status_code=404, detail="Match not found.")
+    m.status = status.strip().upper()
+    m.home_score = home_score
+    m.away_score = away_score
+    if goalscorers.strip():
+        m.goalscorers = goalscorers.strip()
+    if match_report.strip():
+        m.match_report = match_report.strip()
+    db.commit()
+    log_audit(db, user.username, "UPDATE_SCORE", f"Match #{m.id}", f"{m.status}: {m.home_score}-{m.away_score}")
+    return {"id": m.id, "status": m.status, "home_score": m.home_score, "away_score": m.away_score}
 
 @app.get("/api/public/standings/{competition_id}")
-def public_standings(competition_id: int, db: Session = Depends(get_db)):
-    matches = db.query(MatchFixture).filter(
-        MatchFixture.competition_id == competition_id,
-        MatchFixture.status == "COMPLETED",
-    ).all()
-    clubs = {c.id: c for c in db.query(Club).all()}
+def competition_standings(competition_id: int, db: Session = Depends(get_db)):
+    matches = (
+        db.query(Match)
+        .filter(
+            Match.competition_id == competition_id,
+            Match.status == "COMPLETED",
+            Match.stage.in_(["League Match", "Group Stage"]),
+        )
+        .all()
+    )
     table = {}
 
-    def ensure_row(cid: int):
-        if cid not in table:
-            c = clubs.get(cid)
-            table[cid] = {
-                "club_id": cid,
-                "club_name": c.name if c else f"Club #{cid}",
-                "code": c.code if c else "---",
-                "played": 0, "won": 0, "drawn": 0, "lost": 0,
+    def ensure_team(club_obj):
+        if club_obj.id not in table:
+            table[club_obj.id] = {
+                "club_id": club_obj.id,
+                "club_name": club_obj.name,
+                "code": club_obj.code,
+                "p": 0, "w": 0, "d": 0, "l": 0,
                 "gf": 0, "ga": 0, "gd": 0, "pts": 0,
             }
 
     for m in matches:
-        ensure_row(m.home_club_id)
-        ensure_row(m.away_club_id)
-        h, a = table[m.home_club_id], table[m.away_club_id]
-        h["played"] += 1; a["played"] += 1
-        h["gf"] += m.home_score; h["ga"] += m.away_score
-        a["gf"] += m.away_score; a["ga"] += m.home_score
+        if not m.home_club or not m.away_club:
+            continue
+        ensure_team(m.home_club)
+        ensure_team(m.away_club)
+        h = table[m.home_club.id]
+        a = table[m.away_club.id]
+        h["p"] += 1
+        a["p"] += 1
+        h["gf"] += m.home_score
+        h["ga"] += m.away_score
+        a["gf"] += m.away_score
+        a["ga"] += m.home_score
         if m.home_score > m.away_score:
-            h["won"] += 1; h["pts"] += 3; a["lost"] += 1
-        elif m.away_score > m.home_score:
-            a["won"] += 1; a["pts"] += 3; h["lost"] += 1
+            h["w"] += 1; h["pts"] += 3; a["l"] += 1
+        elif m.home_score < m.away_score:
+            a["w"] += 1; a["pts"] += 3; h["l"] += 1
         else:
-            h["drawn"] += 1; a["drawn"] += 1; h["pts"] += 1; a["pts"] += 1
+            h["d"] += 1; a["d"] += 1; h["pts"] += 1; a["pts"] += 1
 
-    for row in table.values():
-        row["gd"] = row["gf"] - row["ga"]
+    rows = list(table.values())
+    for r in rows:
+        r["gd"] = r["gf"] - r["ga"]
+    rows.sort(key=lambda x: (x["pts"], x["gd"], x["gf"]), reverse=True)
+    return rows
 
-    sorted_rows = sorted(table.values(), key=lambda r: (r["pts"], r["gd"], r["gf"]), reverse=True)
-    for idx, r in enumerate(sorted_rows, start=1):
-        r["pos"] = idx
-    return sorted_rows
-
-# ================= STAGE 8: LOCAL FOOTBALL NEWS & HISTORICAL ARCHIVES =================
+# ==================== STAGE 8: LOCAL NEWS & FOOTBALL ARCHIVES ====================
 
 @app.get("/api/public/news")
 def public_news(db: Session = Depends(get_db)):
-    items = db.query(NewsArticle).order_by(NewsArticle.id.desc()).all()
+    posts = db.query(NewsPost).order_by(NewsPost.id.desc()).all()
     return [
         {
             "id": n.id,
@@ -738,9 +831,9 @@ def public_news(db: Session = Depends(get_db)):
             "category": n.category,
             "summary": n.summary,
             "author": n.author,
-            "published_at": n.published_at.strftime("%d %b %Y"),
+            "published_at": n.published_at.strftime("%d %b %Y") if n.published_at else "",
         }
-        for n in items
+        for n in posts
     ]
 
 @app.post("/api/admin/news")
@@ -752,46 +845,195 @@ def admin_create_news(
     db: Session = Depends(get_db),
 ):
     require_roles(user, ["Super Administrator", "News/Media Administrator"])
-    n = NewsArticle(title=title.strip(), category=category.strip(), summary=summary.strip(), author=user.full_name)
-    db.add(n)
+    post = NewsPost(
+        title=title.strip(),
+        category=category.strip(),
+        summary=summary.strip(),
+        author=user.full_name,
+    )
+    db.add(post)
     db.commit()
-    log_audit(db, user.username, "PUBLISH_NEWS", n.title, n.category)
-    return {"id": n.id, "title": n.title}
+    log_audit(db, user.username, "PUBLISH_NEWS", post.title[:60], post.category)
+    return {"id": post.id, "title": post.title}
 
 @app.get("/api/public/archives")
 def public_archives(db: Session = Depends(get_db)):
-    items = db.query(ArchiveRecord).order_by(ArchiveRecord.year_or_era.desc(), ArchiveRecord.id.desc()).all()
+    items = db.query(ArchiveRecord).order_by(ArchiveRecord.id.desc()).all()
     return [
         {
             "id": a.id,
-            "year_or_era": a.year_or_era,
             "title": a.title,
-            "competition_or_club": a.competition_or_club,
-            "details": a.details,
+            "year_or_era": a.year_or_era,
+            "category": a.category,
             "verification_status": a.verification_status,
+            "details": a.details,
         }
         for a in items
     ]
 
 @app.post("/api/admin/archives")
 def admin_create_archive(
-    year_or_era: str = Form(...),
     title: str = Form(...),
-    competition_or_club: str = Form("Aliero Football"),
+    year_or_era: str = Form(...),
+    category: str = Form("Tournament Winner"),
+    verification_status: str = Form("Unverified"),
     details: str = Form(...),
-    verification_status: str = Form("Verified"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     require_roles(user, ["Super Administrator", "News/Media Administrator", "Competition Administrator"])
     rec = ArchiveRecord(
-        year_or_era=year_or_era.strip(),
         title=title.strip(),
-        competition_or_club=competition_or_club.strip(),
-        details=details.strip(),
+        year_or_era=year_or_era.strip(),
+        category=category.strip(),
         verification_status=verification_status.strip(),
+        details=details.strip(),
     )
     db.add(rec)
     db.commit()
-    log_audit(db, user.username, "ADD_ARCHIVE", rec.title, f"{rec.year_or_era} ({rec.verification_status})")
+    log_audit(db, user.username, "ADD_ARCHIVE", rec.title[:60], rec.verification_status)
     return {"id": rec.id, "title": rec.title}
+
+# ==================== STAGE 9: ROLES, SECURITY, AUDIT LOGS & BACKUPS ====================
+
+@app.get("/api/admin/users")
+def admin_list_users(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_roles(user, ["Super Administrator"])
+    users = db.query(User).order_by(User.id.asc()).all()
+    return [
+        {
+            "id": u.id,
+            "username": u.username,
+            "full_name": u.full_name,
+            "role": u.role,
+            "is_active": u.is_active,
+        }
+        for u in users
+    ]
+
+@app.post("/api/admin/users")
+def admin_create_user(
+    username: str = Form(...),
+    full_name: str = Form(...),
+    password: str = Form(...),
+    role: str = Form("Registration Administrator"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_roles(user, ["Super Administrator"])
+    uname = username.strip()
+    if len(uname) < 3 or len(password) < 6:
+        raise HTTPException(status_code=400, detail="Username must be at least 3 chars and password at least 6 chars.")
+    allowed = [
+        "Super Administrator",
+        "Registration Administrator",
+        "Competition Administrator",
+        "News/Media Administrator",
+    ]
+    if role not in allowed:
+        raise HTTPException(status_code=400, detail="Invalid administrator role selected.")
+    if db.query(User).filter(User.username == uname).first():
+        raise HTTPException(status_code=400, detail="An administrator with this username already exists.")
+
+    new_u = User(
+        username=uname,
+        full_name=full_name.strip(),
+        password_hash=hash_password(password),
+        role=role,
+        is_active=1,
+    )
+    db.add(new_u)
+    db.commit()
+    log_audit(db, user.username, "CREATE_ADMIN", uname, f"Assigned role: {role}")
+    return {"id": new_u.id, "username": new_u.username, "role": new_u.role}
+
+@app.post("/api/admin/change-password")
+def admin_change_password(
+    current_password: str = Form(...),
+    new_password: str = Form(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect.")
+    if len(new_password.strip()) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters.")
+    user.password_hash = hash_password(new_password.strip())
+    db.commit()
+    log_audit(db, user.username, "CHANGE_PASSWORD", user.username, "Updated account password")
+    return {"message": "Password updated successfully."}
+
+@app.get("/api/admin/audit-logs")
+def admin_audit_logs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_roles(user, ["Super Administrator"])
+    logs = db.query(AuditLog).order_by(AuditLog.id.desc()).limit(100).all()
+    return [
+        {
+            "id": l.id,
+            "actor": l.actor,
+            "action": l.action,
+            "target": l.target,
+            "details": l.details or "",
+            "timestamp": l.timestamp.strftime("%Y-%m-%d %H:%M UTC") if l.timestamp else "",
+        }
+        for l in logs
+    ]
+
+@app.get("/api/admin/backup/json")
+def admin_export_backup(token: str = Query(...), db: Session = Depends(get_db)):
+    user = get_user_from_token_str(token, db)
+    require_roles(user, ["Super Administrator"])
+
+    payload = {
+        "exported_at": datetime.utcnow().isoformat() + "Z",
+        "platform": "WorldclassQwallo (Aliero Football Association Registry)",
+        "clubs": [
+            {
+                "id": c.id, "name": c.name, "code": c.code, "category_scope": c.category_scope,
+                "founded_year": c.founded_year, "history": c.history, "achievements": c.achievements,
+            }
+            for c in db.query(Club).all()
+        ],
+        "players": [
+            {
+                "id": p.id, "registration_number": p.registration_number, "full_name": p.full_name,
+                "date_of_birth": p.date_of_birth.isoformat(), "club_id": p.club_id,
+                "position": p.position, "category": p.category, "indigene_lga": p.indigene_lga,
+                "registration_date": p.registration_date.isoformat(), "expiry_date": p.expiry_date.isoformat(),
+                "status": p.status,
+            }
+            for p in db.query(Player).all()
+        ],
+        "competitions": [
+            {
+                "id": comp.id, "name": comp.name, "season": comp.season,
+                "format_type": comp.format_type, "category": comp.category, "status": comp.status,
+            }
+            for comp in db.query(Competition).all()
+        ],
+        "matches": [
+            {
+                "id": m.id, "competition_id": m.competition_id, "stage": m.stage,
+                "home_club_id": m.home_club_id, "away_club_id": m.away_club_id,
+                "match_date": m.match_date, "status": m.status,
+                "home_score": m.home_score, "away_score": m.away_score, "goalscorers": m.goalscorers,
+            }
+            for m in db.query(Match).all()
+        ],
+        "news": [
+            {"id": n.id, "title": n.title, "category": n.category, "summary": n.summary}
+            for n in db.query(NewsPost).all()
+        ],
+        "archives": [
+            {
+                "id": a.id, "title": a.title, "year_or_era": a.year_or_era,
+                "verification_status": a.verification_status, "details": a.details,
+            }
+            for a in db.query(ArchiveRecord).all()
+        ],
+    }
+    log_audit(db, user.username, "EXPORT_BACKUP", "FULL_JSON", f"Exported {len(payload['players'])} players & {len(payload['clubs'])} clubs")
+    return JSONResponse(
+        content=payload,
+        headers={"Content-Disposition": f'attachment; filename="WorldclassQwallo_Backup_{date.today().isoformat()}.json"'},
+    )
