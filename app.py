@@ -1,207 +1,554 @@
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+import os
+import shutil
+from datetime import datetime, date
+from typing import Optional
+import jwt
+from passlib.context import CryptContext
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import StreamingResponse, PlainTextResponse, FileResponse, Response
-from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
-from pdf_cards import (
-    SessionLocal, get_db, User, Club, Player, Payment, AuditLog,
-    SECRET_KEY, pwd_context, calc_age, get_current_user,
-    PUBLIC_SITE_URL, build_pdf
-)
-import io, csv, json, shutil, jwt
-from datetime import datetime, date, timedelta
-from typing import Optional, List
+from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy import create_engine, Column, Integer, String, Date, DateTime, ForeignKey, Float, Text, inspect, text
+from sqlalchemy.orm import sessionmaker, declarative_base, relationship, Session
 
-app = FastAPI(title="Alierofootball Official Registry")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+from pdf_cards import build_afa_id_pdf
+
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./alierofootball.db")
+if SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
+    SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
+connect_args = {"check_same_thread": False} if SQLALCHEMY_DATABASE_URL.startswith("sqlite") else {}
+engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args=connect_args)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(60), unique=True, index=True, nullable=False)
+    full_name = Column(String(120), nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(50), nullable=False, default="Registration Administrator")
+    club_id = Column(Integer, ForeignKey("clubs.id"), nullable=True)
+    is_active = Column(Integer, default=1)
+
+
+class Club(Base):
+    __tablename__ = "clubs"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), unique=True, nullable=False)
+    code = Column(String(5), unique=True, nullable=False)
+    category_scope = Column(String(20), default="Both")
+    location = Column(String(120), default="Aliero, Kebbi State")
+    founded_year = Column(String(20), default="Unverified")
+    history = Column(Text, default="")
+    achievements = Column(Text, default="")
+    is_suspended = Column(Integer, default=0)
+    players = relationship("Player", back_populates="club")
+
+
+class Player(Base):
+    __tablename__ = "players"
+    id = Column(Integer, primary_key=True, index=True)
+    registration_number = Column(String(25), unique=True, index=True, nullable=False)
+    full_name = Column(String(150), nullable=False)
+    date_of_birth = Column(Date, nullable=False)
+    club_id = Column(Integer, ForeignKey("clubs.id"), nullable=False)
+    position = Column(String(30), nullable=False)
+    category = Column(String(15), nullable=False)  # Senior or U17
+    indigene_lga = Column(String(80), default="Aliero", nullable=False)
+    phone_number = Column(String(25), default="", nullable=False)
+    years_of_experience = Column(Integer, default=0)
+    preferred_foot = Column(String(10), default="Right")
+    photo_path = Column(String(255), nullable=True)
+    registration_date = Column(Date, default=date.today, nullable=False)
+    expiry_date = Column(Date, nullable=False)
+    status = Column(String(20), default="ACTIVE", nullable=False)
+    club = relationship("Club", back_populates="players")
+    history_records = relationship("PlayerHistory", back_populates="player")
+
+
+class PlayerHistory(Base):
+    __tablename__ = "player_history"
+    id = Column(Integer, primary_key=True, index=True)
+    player_id = Column(Integer, ForeignKey("players.id"), nullable=False)
+    club_name = Column(String(120), nullable=False)
+    position = Column(String(30), nullable=True)
+    season_or_period = Column(String(60), nullable=False)
+    notes = Column(Text, nullable=True)
+    recorded_at = Column(DateTime, default=datetime.utcnow)
+    player = relationship("Player", back_populates="history_records")
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id = Column(Integer, primary_key=True, index=True)
+    player_id = Column(Integer, ForeignKey("players.id"), unique=True, nullable=False)
+    amount_ngn = Column(Float, default=0.0, nullable=False)
+    status = Column(String(20), default="EXEMPT", nullable=False)
+    payment_reference = Column(String(100), nullable=True)
+    payment_date = Column(DateTime, nullable=True)
+    recorded_by = Column(String(60), nullable=True)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    id = Column(Integer, primary_key=True, index=True)
+    actor = Column(String(60), nullable=False)
+    action = Column(String(80), nullable=False)
+    target = Column(String(120), nullable=False)
+    details = Column(Text, nullable=True)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
+
+Base.metadata.create_all(bind=engine)
+
+
+def run_safe_migrations():
+    """Safely adds new Stage 4/5 columns to existing SQLite/Postgres tables without losing data."""
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        if "players" in insp.get_table_names():
+            cols = [c["name"] for c in insp.get_columns("players")]
+            if "indigene_lga" not in cols:
+                conn.execute(text("ALTER TABLE players ADD COLUMN indigene_lga VARCHAR(80) DEFAULT 'Aliero' NOT NULL"))
+        if "clubs" in insp.get_table_names():
+            ccols = [c["name"] for c in insp.get_columns("clubs")]
+            if "founded_year" not in ccols:
+                conn.execute(text("ALTER TABLE clubs ADD COLUMN founded_year VARCHAR(20) DEFAULT 'Unverified'"))
+            if "history" not in ccols:
+                conn.execute(text("ALTER TABLE clubs ADD COLUMN history TEXT DEFAULT ''"))
+            if "achievements" not in ccols:
+                conn.execute(text("ALTER TABLE clubs ADD COLUMN achievements TEXT DEFAULT ''"))
+
+
+run_safe_migrations()
+
+os.makedirs("uploads/players", exist_ok=True)
+os.makedirs("static/assets", exist_ok=True)
+
+SECRET_KEY = os.getenv("AFA_SECRET_KEY", "alierofootball-worldclassqwallo-2026-secret")
+REG_PREFIX = os.getenv("AFA_REG_PREFIX", "AFA")
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+
+
+def calc_age(dob: date) -> int:
+    t = date.today()
+    return t.year - dob.year - ((t.month, t.day) < (dob.month, dob.day))
+
+
+def add_three_years(issue_date: date) -> date:
+    try:
+        return issue_date.replace(year=issue_date.year + 3)
+    except ValueError:
+        # Handle Feb 29 leap year safely
+        return issue_date.replace(year=issue_date.year + 3, day=28)
+
+
+def normalize_category(cat: str) -> str:
+    c = (cat or "").strip().upper().replace("-", "")
+    if c == "U17":
+        return "U17"
+    return "Senior"
+
+
+def generate_unique_reg_number(db: Session, club_code: str, custom_reg: Optional[str] = None) -> str:
+    if custom_reg and custom_reg.strip():
+        candidate = custom_reg.strip().upper()
+        if db.query(Player).filter(Player.registration_number == candidate).first():
+            raise HTTPException(status_code=400, detail=f"Registration number {candidate} already exists.")
+        return candidate
+
+    clean_code = (club_code or "ALR").strip().upper()[:3]
+    seq = db.query(Player).count() + 1
+    while True:
+        candidate = f"{REG_PREFIX}{seq:03d}{clean_code}"
+        if not db.query(Player).filter(Player.registration_number == candidate).first():
+            return candidate
+        seq += 1
+
+
+def seed_initial_data():
+    with SessionLocal() as db:
+        if not db.query(User).filter(User.username == "superadmin").first():
+            db.add(User(
+                username="superadmin",
+                full_name="Founder - WorldclassQwallo & AFA",
+                password_hash=pwd_context.hash(os.getenv("SUPERADMIN_PASSWORD", "AFA2026Launch!")),
+                role="Super Administrator",
+            ))
+            db.commit()
+
+        # Seed starter Aliero clubs only if database has 0 clubs
+        if db.query(Club).count() == 0:
+            starter_clubs = [
+                ("Gidan Gona FC", "GFC"),
+                ("Aliero United FC", "AUF"),
+                ("Sabon Gari FC", "SGF"),
+                ("Kashin Zama FC", "KZF"),
+                ("Danwarai FC", "DWF"),
+                ("Jiga Birni FC", "JBF"),
+            ]
+            for cname, ccode in starter_clubs:
+                db.add(Club(name=cname, code=ccode, category_scope="Both", location="Aliero, Kebbi State"))
+            db.commit()
+
+
+seed_initial_data()
+
+app = FastAPI(title="WorldclassQwallo — Aliero Grassroots Football Platform")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
+
+def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        user = db.query(User).filter(User.username == payload.get("sub"), User.is_active == 1).first()
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid session")
+        return user
+    except Exception:
+        raise HTTPException(status_code=401, detail="Please sign in again")
+
+
+def get_user_from_token_str(token: str, db: Session) -> User:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        user = db.query(User).filter(User.username == payload.get("sub"), User.is_active == 1).first()
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid session")
+        return user
+    except Exception:
+        raise HTTPException(status_code=401, detail="Unauthorized PDF access")
+
+
+def require_roles(user: User, allowed_roles: list[str]):
+    if user.role not in allowed_roles and user.role != "Super Administrator":
+        raise HTTPException(status_code=403, detail=f"Role '{user.role}' is not permitted for this action.")
+
+
+def log_audit(db: Session, actor: str, action: str, target: str, details: str = ""):
+    db.add(AuditLog(actor=actor, action=action, target=target, details=details))
+    db.commit()
+
 
 @app.get("/")
-def home():
+def serve_home():
     return FileResponse("static/index.html")
 
-@app.get("/robots.txt", response_class=PlainTextResponse)
-def robots():
-    return f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {PUBLIC_SITE_URL}/sitemap.xml\n"
-
-@app.get("/sitemap.xml")
-def sitemap():
-    return Response(content=f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://sitemaps.org"><url><loc>{PUBLIC_SITE_URL}/</loc></url></urlset>', media_type="application/xml")
 
 @app.post("/api/auth/login")
-def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.username == form.username, User.is_active == 1).first()
-    if not user or not pwd_context.verify(form.password, user.password_hash):
+def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.username == form_data.username.strip(), User.is_active == 1).first()
+    if not user or not pwd_context.verify(form_data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    token = jwt.encode({"sub": user.username, "exp": datetime.utcnow() + timedelta(hours=12)}, SECRET_KEY, algorithm="HS256")
-    return {"access_token": token, "user": {"username": user.username, "full_name": user.full_name, "role": user.role, "club_id": user.club_id}}
-
-class CredUpdate(BaseModel):
-    full_name: Optional[str] = None
-    new_username: Optional[str] = None
-    new_password: Optional[str] = None
-
-@app.post("/api/founder/settings/credentials")
-def update_creds(p: CredUpdate, db: Session = Depends(get_db), u: User = Depends(get_current_user)):
-    if u.role != "Super Administrator":
-        raise HTTPException(status_code=403, detail="Founder access only")
-    if p.new_username:
-        u.username = p.new_username.strip()
-    if p.full_name:
-        u.full_name = p.full_name.strip()
-    if p.new_password:
-        u.password_hash = pwd_context.hash(p.new_password)
-    db.commit()
-    return {"message": "Founder credentials updated! Please sign in again."}
-
-class StaffCreate(BaseModel):
-    full_name: str
-    username: str
-    password: str
-    role: str
-    club_id: Optional[int] = None
-
-@app.post("/api/auth/users")
-def create_staff(p: StaffCreate, db: Session = Depends(get_db), u: User = Depends(get_current_user)):
-    if u.role not in ["Super Administrator", "AFA Administrator"]:
-        raise HTTPException(status_code=403, detail="Not permitted")
-    if db.query(User).filter(User.username == p.username.strip()).first():
-        raise HTTPException(status_code=400, detail="Username already exists")
-    db.add(User(full_name=p.full_name.strip(), username=p.username.strip(), password_hash=pwd_context.hash(p.password), role=p.role, club_id=p.club_id))
-    db.commit()
-    return {"message": "Staff account created", "username": p.username}
-
-@app.get("/api/founder/backup")
-def download_full_backup(db: Session = Depends(get_db), u: User = Depends(get_current_user)):
-    if u.role != "Super Administrator":
-        raise HTTPException(status_code=403, detail="Founder access only")
-    data = {
-        "exported_at": str(datetime.utcnow()),
-        "clubs": [{"id": c.id, "name": c.name, "code": c.code, "scope": c.category_scope} for c in db.query(Club).all()],
-        "players": [
-            {
-                "reg": p.registration_number, "name": p.full_name, "dob": str(p.date_of_birth),
-                "club": p.club.name, "pos": p.position, "cat": p.category, "phone": p.phone_number,
-                "status": p.status, "expiry": str(p.expiry_date),
-                "paid": p.payment.status if p.payment else "UNPAID"
-            }
-            for p in db.query(Player).all()
-        ]
-    }
-    return Response(content=json.dumps(data, indent=2), media_type="application/json", headers={"Content-Disposition": "attachment; filename=alierofootball_full_backup.json"})
-
-@app.get("/api/dashboard/stats")
-def stats(db: Session = Depends(get_db), u: User = Depends(get_current_user)):
-    q = db.query(Player)
-    if u.role == "Club Administrator" and u.club_id:
-        q = q.filter(Player.club_id == u.club_id)
-    players = q.all()
-    paid = [p for p in players if p.payment and p.payment.status == "PAID"]
+    token = jwt.encode({"sub": user.username, "role": user.role}, SECRET_KEY, algorithm="HS256")
     return {
-        "total_registered_players": len(players),
-        "total_u17_players": sum(1 for p in players if p.category == "U-17"),
-        "total_senior_players": sum(1 for p in players if p.category == "Senior"),
-        "total_revenue_ngn": len(paid) * 500
+        "access_token": token,
+        "token_type": "bearer",
+        "username": user.username,
+        "full_name": user.full_name,
+        "role": user.role,
     }
 
-class ClubIn(BaseModel):
-    name: str
-    code: str
-    category_scope: str = "Both"
 
-@app.get("/api/clubs")
-def get_clubs(db: Session = Depends(get_db)):
-    return [
-        {
-            "id": c.id, "name": c.name, "code": c.code, "category_scope": c.category_scope, "location": c.location,
-            "u17_count": sum(1 for p in c.players if p.category == "U-17"),
-            "senior_count": sum(1 for p in c.players if p.category == "Senior"),
-            "total_players": len(c.players)
-        }
-        for c in db.query(Club).order_by(Club.name).all()
-    ]
+@app.get("/api/public/summary")
+def public_summary(db: Session = Depends(get_db)):
+    return {
+        "total_players": db.query(Player).count(),
+        "total_clubs": db.query(Club).count(),
+    }
 
-@app.post("/api/clubs")
-def add_club(c: ClubIn, db: Session = Depends(get_db), u: User = Depends(get_current_user)):
-    code = c.code.strip().upper()
-    if not code.isalnum() or len(code) != 3:
-        raise HTTPException(status_code=400, detail="Club code must be 3 letters/numbers (e.g. APR, SCO, 11S)")
-    if db.query(Club).filter((Club.name == c.name.strip()) | (Club.code == code)).first():
-        raise HTTPException(status_code=400, detail="Club name or code already exists")
-    club = Club(name=c.name.strip(), code=code, category_scope=c.category_scope)
-    db.add(club); db.commit()
-    return {"id": club.id, "name": club.name, "code": club.code}
 
-class PlayerIn(BaseModel):
-    full_name: str
-    date_of_birth: date
-    club_id: int
-    position: str
-    category: str
-    phone_number: str
-    years_of_experience: int = 0
-    preferred_foot: str = "Right"
-    payment_paid: bool = False
-    payment_reference: Optional[str] = None
+@app.get("/api/public/clubs")
+def public_clubs(db: Session = Depends(get_db)):
+    clubs = db.query(Club).order_by(Club.name.asc()).all()
+    out = []
+    for c in clubs:
+        u17 = sum(1 for p in c.players if normalize_category(p.category) == "U17")
+        sen = sum(1 for p in c.players if normalize_category(p.category) == "Senior")
+        out.append({
+            "id": c.id,
+            "name": c.name,
+            "code": c.code,
+            "scope": c.category_scope,
+            "location": c.location,
+            "founded_year": c.founded_year,
+            "history": c.history,
+            "achievements": c.achievements,
+            "u17_count": u17,
+            "senior_count": sen,
+        })
+    return out
 
-@app.get("/api/players")
-def get_players(q: Optional[str] = None, club_id: Optional[int] = None, category: Optional[str] = None, db: Session = Depends(get_db)):
+
+@app.get("/api/public/players")
+def public_players(
+    q: Optional[str] = Query(None),
+    club_id: Optional[int] = Query(None),
+    category: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
     query = db.query(Player)
-    if club_id: query = query.filter(Player.club_id == club_id)
-    if category: query = query.filter(Player.category == category)
-    if q:
-        t = f"%{q.strip()}%"
-        query = query.filter((Player.full_name.ilike(t)) | (Player.registration_number.ilike(t)))
+    if club_id:
+        query = query.filter(Player.club_id == club_id)
+    if category:
+        norm = normalize_category(category)
+        if norm == "U17":
+            query = query.filter(Player.category.in_(["U17", "U-17"]))
+        else:
+            query = query.filter(Player.category == "Senior")
+    players = query.order_by(Player.id.desc()).all()
+
+    result = []
+    for p in players:
+        if q:
+            ql = q.lower()
+            if ql not in p.full_name.lower() and ql not in p.registration_number.lower():
+                continue
+        eff_status = "EXPIRED" if p.expiry_date < date.today() else p.status
+        result.append({
+            "id": p.id,
+            "reg_number": p.registration_number,
+            "full_name": p.full_name,
+            "club_name": p.club.name if p.club else "-",
+            "position": p.position,
+            "category": normalize_category(p.category),
+            "age": calc_age(p.date_of_birth),
+            "indigene_lga": p.indigene_lga,
+            "expiry_date": p.expiry_date.strftime("%d %b %Y"),
+            "status": "ACTIVE" if eff_status in ["ACTIVE", "VALID"] else eff_status,
+        })
+    return result
+
+
+@app.get("/api/public/verify/{reg_number}")
+def verify_player_id(reg_number: str, db: Session = Depends(get_db)):
+    p = db.query(Player).filter(Player.registration_number == reg_number.strip().upper()).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Player not found")
+
+    eff_status = "EXPIRED" if p.expiry_date < date.today() else p.status
+    public_status = "ACTIVE" if eff_status in ["ACTIVE", "VALID"] else eff_status
+
+    # Strictly expose ONLY non-sensitive public verification fields
+    return {
+        "reg_number": p.registration_number,
+        "full_name": p.full_name,
+        "photo_url": f"/{p.photo_path.lstrip('/')}" if p.photo_path else None,
+        "category": normalize_category(p.category),
+        "club_name": p.club.name if p.club else "Unassigned",
+        "position": p.position,
+        "indigene_lga": p.indigene_lga,
+        "status": public_status,
+        "expiry_date": p.expiry_date.strftime("%d %b %Y"),
+        "issuing_authority": "Aliero Football Association (AFA)",
+    }
+
+
+@app.get("/api/admin/players")
+def admin_list_players(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    players = db.query(Player).order_by(Player.id.desc()).all()
     return [
         {
-            "id": p.id, "registration_number": p.registration_number, "full_name": p.full_name,
-            "age": calc_age(p.date_of_birth), "date_of_birth": str(p.date_of_birth),
-            "club_id": p.club_id, "club_name": p.club.name, "club_code": p.club.code,
-            "position": p.position, "category": p.category, "status": p.status,
-            "expiry_date": str(p.expiry_date), "photo_url": p.photo_path,
-            "payment_status": p.payment.status if p.payment else "UNPAID"
+            "id": p.id,
+            "reg_number": p.registration_number,
+            "full_name": p.full_name,
+            "date_of_birth": p.date_of_birth.isoformat(),
+            "age": calc_age(p.date_of_birth),
+            "club_id": p.club_id,
+            "club_name": p.club.name if p.club else "-",
+            "position": p.position,
+            "category": normalize_category(p.category),
+            "indigene_lga": p.indigene_lga,
+            "registration_date": p.registration_date.isoformat(),
+            "expiry_date": p.expiry_date.strftime("%d %b %Y"),
+            "status": "ACTIVE" if p.status in ["ACTIVE", "VALID"] else p.status,
         }
-        for p in query.order_by(Player.id.desc()).all()
+        for p in players
     ]
 
-@app.post("/api/players")
-def create_player(p: PlayerIn, db: Session = Depends(get_db), u: User = Depends(get_current_user)):
-    club = db.query(Club).filter(Club.id == p.club_id).first()
-    if not club: raise HTTPException(status_code=404, detail="Club not found")
-    age = calc_age(p.date_of_birth)
-    if p.category == "U-17" and age > 18 and u.role != "Super Administrator":
-        raise HTTPException(status_code=422, detail=f"Blocked: Player is {age} yrs old. U-17 is limited to 18 and under.")
-    last = db.query(Player).order_by(Player.id.desc()).first()
-    seq = (last.id + 1) if last else 1
-    while db.query(Player).filter(Player.registration_number == f"AFA{seq:03d}{club.code}").first():
-        seq += 1
-    reg = f"AFA{seq:03d}{club.code}"
-    player = Player(
-        registration_number=reg, full_name=p.full_name.strip(), date_of_birth=p.date_of_birth,
-        club_id=club.id, position=p.position.upper(), category=p.category,
-        phone_number=p.phone_number.strip(), years_of_experience=p.years_of_experience,
-        preferred_foot=p.preferred_foot, expiry_date=date.today() + timedelta(days=365)
+
+@app.post("/api/admin/players")
+async def admin_register_player(
+    full_name: str = Form(...),
+    dob: str = Form(...),
+    category: str = Form(...),
+    club_id: int = Form(...),
+    position: str = Form(...),
+    indigene_lga: str = Form("Aliero"),
+    custom_reg_number: Optional[str] = Form(None),
+    photo: Optional[UploadFile] = File(None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_roles(user, ["Super Administrator", "Registration Administrator"])
+
+    if not full_name.strip():
+        raise HTTPException(status_code=400, detail="Player full name is required.")
+
+    try:
+        birth_date = date.fromisoformat(dob)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid Date of Birth format.")
+
+    age = calc_age(birth_date)
+    norm_cat = normalize_category(category)
+
+    if norm_cat == "U17" and age >= 17:
+        raise HTTPException(
+            status_code=400,
+            detail=f"U17 Age Verification Failed: Player is {age} years old. U17 players must be under 17.",
+        )
+    if age < 10 or age > 55:
+        raise HTTPException(status_code=400, detail=f"Please check Date of Birth (calculated age: {age} years).")
+
+    club = db.query(Club).filter(Club.id == club_id).first()
+    if not club:
+        raise HTTPException(status_code=404, detail="Selected club does not exist.")
+
+    reg_no = generate_unique_reg_number(db, club.code, custom_reg_number)
+
+    saved_photo = None
+    if photo and photo.filename:
+        ext = os.path.splitext(photo.filename)[1].lower() or ".jpg"
+        if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
+            raise HTTPException(status_code=400, detail="Passport photo must be JPG, PNG, or WEBP.")
+        dest = f"uploads/players/{reg_no}{ext}"
+        with open(dest, "wb") as f:
+            shutil.copyfileobj(photo.file, f)
+        saved_photo = dest
+
+    issue_dt = date.today()
+    exp_dt = add_three_years(issue_dt)
+
+    new_player = Player(
+        registration_number=reg_no,
+        full_name=full_name.strip(),
+        date_of_birth=birth_date,
+        club_id=club.id,
+        position=position.strip(),
+        category=norm_cat,
+        indigene_lga=(indigene_lga or "Aliero").strip(),
+        photo_path=saved_photo,
+        registration_date=issue_dt,
+        expiry_date=exp_dt,
+        status="ACTIVE",
     )
-    db.add(player); db.flush()
-    db.add(Payment(
-        player_id=player.id, amount_ngn=500.0,
-        status="PAID" if (p.payment_paid and p.payment_reference) else "UNPAID",
-        payment_reference=p.payment_reference, payment_date=datetime.utcnow() if p.payment_paid else None,
-        recorded_by=u.username
+    db.add(new_player)
+    db.commit()
+    db.refresh(new_player)
+
+    db.add(PlayerHistory(
+        player_id=new_player.id,
+        club_name=club.name,
+        position=new_player.position,
+        season_or_period=f"Registered {issue_dt.strftime('%b %Y')}",
+        notes="Initial AFA registration via WorldclassQwallo",
     ))
     db.commit()
-    return {"registration_number": reg, "full_name": player.full_name}
 
-@app.post("/api/players/{reg}/photo")
-def upload_photo(reg: str, file: UploadFile = File(...), db: Session = Depends(get_db), u: User = Depends(get_current_user)):
-    player = db.query(Player).filter(Player.registration_number == reg.upper()).first()
-    if not player: raise HTTPException(status_code=404, detail="Player not found")
-    ext = file.filename.split(".")[-1].lower()
-    dest = f"uploads/players/{player.registration_number}.{ext}"
-    with open(dest, "wb") as f:
-        shutil.copyfileobj(file.file, f)
-    player.photo_path = f"/{dest}"
+    log_audit(db, user.username, "REGISTER_PLAYER", reg_no, f"{new_player.full_name} ({norm_cat}) -> {club.name}")
+
+    return {
+        "id": new_player.id,
+        "reg_number": new_player.registration_number,
+        "full_name": new_player.full_name,
+        "expiry_date": exp_dt.strftime("%d %b %Y"),
+    }
+
+
+@app.put("/api/admin/players/{player_id}")
+def admin_update_player(
+    player_id: int,
+    club_id: Optional[int] = Form(None),
+    position: Optional[str] = Form(None),
+    status: Optional[str] = Form(None),
+    indigene_lga: Optional[str] = Form(None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_roles(user, ["Super Administrator", "Registration Administrator"])
+    p = db.query(Player).filter(Player.id == player_id).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Player not found.")
+
+    changes = []
+    if club_id and club_id != p.club_id:
+        new_club = db.query(Club).filter(Club.id == club_id).first()
+        if not new_club:
+            raise HTTPException(status_code=404, detail="Target club not found.")
+        old_club_name = p.club.name if p.club else "Unknown"
+        p.club_id = new_club.id
+        db.add(PlayerHistory(
+            player_id=p.id,
+            club_name=new_club.name,
+            position=position or p.position,
+            season_or_period=f"Transferred {date.today().strftime('%d %b %Y')}",
+            notes=f"Transferred from {old_club_name} to {new_club.name}",
+        ))
+        changes.append(f"Club: {old_club_name} -> {new_club.name}")
+
+    if position and position.strip() != p.position:
+        changes.append(f"Position: {p.position} -> {position.strip()}")
+        p.position = position.strip()
+
+    if status and status.strip().upper() in ["ACTIVE", "SUSPENDED", "EXPIRED"]:
+        changes.append(f"Status: {p.status} -> {status.strip().upper()}")
+        p.status = status.strip().upper()
+
+    if indigene_lga and indigene_lga.strip():
+        p.indigene_lga = indigene_lga.strip()
+
     db.commit()
+    log_audit(db, user.username, "UPDATE_PLAYER", p.registration_number, "; ".join(changes) or "Profile updated")
+    return {"message": "Player record updated while preserving history.", "reg_number": p.registration_number}
+
+
+@app.get("/api/admin/players/{player_id}/card")
+def download_afa_player_card(player_id: int, token: str = Query(...), db: Session = Depends(get_db)):
+    user = get_user_from_token_str(token, db)
+    require_roles(user, ["Super Administrator", "Registration Administrator"])
+
+    p = db.query(Player).filter(Player.id == player_id).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Player not found")
+
+    card_data = [{
+        "registration_number": p.registration_number,
+        "full_name": p.full_name,
+        "age": calc_age(p.date_of_birth),
+        "expiry_date": p.expiry_date.strftime("%d %b %Y"),
+        "category": normalize_category(p.category),
+        "club_name": p.club.name if p.club else "Unassigned",
+        "indigene_lga": p.indigene_lga or "Aliero",
+        "position": p.position,
+        "photo_path": p.photo_path or "",
+    }]
+
+    pdf_buf = build_afa_id_pdf(card_data)
+    log_audit(db, user.username, "GENERATE_ID_CARD", p.registration_number, "Downloaded official AFA ID PDF")
+    return StreamingResponse(
+        pdf_buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="AFA_ID_{p.registration_number}.pdf"'},
+    )
