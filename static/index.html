@@ -46,7 +46,7 @@
     .hero h1 { font-size: 1.85rem; margin-bottom: 0.6rem; color: #FFFFFF; }
     .hero p { max-width: 680px; margin: 0 auto 1.2rem; color: #E2E8F0; font-size: 0.94rem; }
     .hero-actions { display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem; margin-bottom: 1.15rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem; margin-bottom: 1.15rem; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.15rem; }
     .stat-box { background: var(--white); border-left: 4px solid var(--navy); padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border); }
     .stat-box.gold { border-left-color: var(--gold); }
@@ -65,11 +65,10 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { background: var(--navy); color: var(--white); font-size: 0.74rem; text-transform: uppercase; }
-    .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
+    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
     .badge-valid { background: #C6F6D5; color: var(--success); }
-    .badge-expired, .badge-suspended { background: #FED7D7; color: var(--danger); }
+    .badge-expired, .badge-suspended, .badge-live { background: #FED7D7; color: var(--danger); }
     .badge-warn { background: #FEFCBF; color: var(--warn); }
-    .badge-live { background: #FED7D7; color: var(--danger); border: 1px solid var(--danger); }
     .alert { padding: 0.75rem; border-radius: 6px; margin-bottom: 0.9rem; font-size: 0.88rem; font-weight: 600; }
     .alert-err { background: #FED7D7; color: var(--danger); }
     .alert-ok { background: #C6F6D5; color: var(--success); }
@@ -78,10 +77,11 @@
     .verify-head img { width: 42px; height: 42px; object-fit: contain; background: var(--white); border-radius: 50%; padding: 2px; }
     .verify-body { padding: 1.15rem; text-align: center; }
     .verify-photo { width: 96px; height: 112px; object-fit: cover; border: 2px solid var(--navy); border-radius: 6px; margin-bottom: 0.65rem; }
-    .club-card { border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem; background: #FAFBFD; border-top: 4px solid var(--navy); }
+    .club-card, .match-card { border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem; background: #FAFBFD; border-top: 4px solid var(--navy); margin-bottom: 0.75rem; }
+    .match-card.live { border-top-color: var(--danger); background: #FFF5F5; }
     .club-head { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.5rem; }
     .club-logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--gold); background: var(--white); }
-    .comp-pill { display: inline-block; background: #EDF2F7; color: var(--navy); padding: 0.35rem 0.7rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; margin: 0.25rem 0.25rem 0.25rem 0; border-left: 3px solid var(--gold); }
+    .scoreline { font-size: 1.2rem; font-weight: 800; color: var(--navy); margin: 0.35rem 0; }
     .muted { color: var(--muted); font-size: 0.88rem; }
     .admin-subnav { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 1rem; }
     footer { background: var(--navy); color: #CBD5E0; text-align: center; padding: 1.4rem 1rem; margin-top: 2.5rem; font-size: 0.82rem; }
@@ -126,53 +126,28 @@
       <p>Official digital records, competition tracking, club histories, and Aliero Football Association (AFA) player identity verification &mdash; built for Aliero with a vision across Kebbi State.</p>
       <div class="hero-actions">
         <button class="btn btn-gold" onclick="showTab('verify')">Verify AFA Player ID</button>
-        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('players')">Browse Players</button>
-        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('clubs')">Explore Clubs</button>
+        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('fixtures')">Fixtures &amp; Standings</button>
+        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('players')">Players</button>
       </div>
     </div>
 
     <div class="grid-4">
       <div class="stat-box"><div class="num" id="home-players">0</div><div class="lbl">Registered Players</div></div>
       <div class="stat-box gold"><div class="num" id="home-clubs">0</div><div class="lbl">Registered Clubs</div></div>
-      <div class="stat-box"><div class="num">Senior &amp; U17</div><div class="lbl">AFA Categories</div></div>
-      <div class="stat-box gold"><div class="num">4</div><div class="lbl">Official Competitions</div></div>
+      <div class="stat-box"><div class="num" id="home-comps">4</div><div class="lbl">Official Competitions</div></div>
+      <div class="stat-box gold"><div class="num" id="home-live">0</div><div class="lbl">Live Matches</div></div>
     </div>
 
     <div class="grid-2">
       <div class="card">
-        <h3>Current &amp; Annual Competitions</h3>
-        <p class="muted" style="margin-bottom:0.65rem;">Official football tournaments hosted across Aliero:</p>
-        <div>
-          <span class="comp-pill">Aliero Premier League (Flagship)</span>
-          <span class="comp-pill">Aliero Champions League</span>
-          <span class="comp-pill">Ramadan Cup</span>
-          <span class="comp-pill">Maraqi Competition (Babbar Sallah)</span>
-        </div>
-        <div style="margin-top:0.85rem;">
-          <button class="btn btn-sm" onclick="showTab('competitions')">View Competition Details</button>
-        </div>
+        <h3>Latest Fixtures &amp; Results</h3>
+        <div id="home-matches-preview" class="muted">Loading matches...</div>
+        <button class="btn btn-sm" style="margin-top:0.75rem;" onclick="showTab('fixtures')">Full Match Center &amp; Table</button>
       </div>
-
-      <div class="card">
-        <h3>Upcoming Fixtures &amp; Recent Results</h3>
-        <p class="muted">Match schedules, live score updates, and league tables are managed by authorized AFA &amp; WorldclassQwallo competition administrators.</p>
-        <div style="margin-top:0.85rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <button class="btn btn-sm" onclick="showTab('fixtures')">View Fixtures &amp; Results</button>
-          <button class="btn btn-sm btn-outline" onclick="showTab('live')">Live Scores</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid-2">
       <div class="card">
         <h3>Latest Aliero Football News</h3>
-        <p class="muted">Stay updated on local competition announcements, verified player transfers, match reports, and grassroots football milestones in Aliero.</p>
-        <button class="btn btn-sm" style="margin-top:0.75rem;" onclick="showTab('news')">Read Local News</button>
-      </div>
-      <div class="card">
-        <h3>Official AFA Identity Verification</h3>
-        <p class="muted">Scan the QR code on the back of any official Aliero Football Association (AFA) ID card or enter the player registration number online to verify authenticity.</p>
-        <button class="btn btn-sm btn-gold" style="margin-top:0.75rem;" onclick="showTab('verify')">Open ID Verifier</button>
+        <div id="home-news-preview" class="muted">Loading news...</div>
+        <button class="btn btn-sm btn-gold" style="margin-top:0.75rem;" onclick="showTab('news')">All Local News</button>
       </div>
     </div>
   </section>
@@ -181,7 +156,6 @@
   <section id="tab-players" class="section">
     <div class="card">
       <h2>Official Player Directory</h2>
-      <p class="muted" style="margin-bottom:0.85rem;">Search verified Senior and U17 players registered under the Aliero Football Association (AFA).</p>
       <div class="form-grid" style="margin-bottom:0.9rem;">
         <div><label>Search Name or Reg. No.</label><input type="text" id="pub-search" placeholder="e.g. AFA001GFC" oninput="loadPublicPlayers()" /></div>
         <div><label>Club</label><select id="pub-club" onchange="loadPublicPlayers()"><option value="">All Clubs</option></select></div>
@@ -197,7 +171,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Reg. No.</th><th>Player Name</th><th>Club</th><th>Position</th><th>Category</th><th>Age</th><th>Indigene (LGA)</th><th>ID Status</th></tr>
+            <tr><th>Reg. No.</th><th>Player Name</th><th>Club</th><th>Position</th><th>Category</th><th>Age</th><th>Indigene</th><th>ID Status</th></tr>
           </thead>
           <tbody id="pub-players-body"><tr><td colspan="8" class="muted">Loading players...</td></tr></tbody>
         </table>
@@ -209,14 +183,13 @@
   <section id="tab-clubs" class="section">
     <div class="card">
       <h2>Aliero Football Clubs &amp; Historical Records</h2>
-      <p class="muted" style="margin-bottom:0.85rem;">Directory of registered Senior and U17 football clubs in Aliero, Kebbi State. Records without primary documentation are clearly marked as Unverified.</p>
       <div class="form-grid" style="margin-bottom:1rem;">
         <div>
           <label>Filter by Category</label>
           <select id="club-scope-filter" onchange="renderClubs()">
             <option value="">All Clubs (Senior &amp; U17)</option>
-            <option value="Senior">Senior Clubs</option>
-            <option value="U17">U17 Clubs</option>
+            <option value="Senior">Senior Category</option>
+            <option value="U17">U17 Category</option>
             <option value="Both">Both Senior &amp; U17</option>
           </select>
         </div>
@@ -225,18 +198,16 @@
           <input type="text" id="club-search-input" placeholder="e.g. Gidan Gona or GFC" oninput="renderClubs()" />
         </div>
       </div>
-      <div id="clubs-cards-grid" class="grid-2">
-        <p class="muted">Loading clubs...</p>
-      </div>
+      <div id="clubs-cards-grid" class="grid-2"><p class="muted">Loading clubs...</p></div>
     </div>
   </section>
 
   <!-- 4. LIVE SCORES -->
   <section id="tab-live" class="section">
     <div class="card">
-      <h2>Live Match Center <span class="badge badge-live">MATCHDAY</span></h2>
-      <p class="muted" style="margin-bottom:1rem;">Real-time score updates from ongoing matches in Aliero competitions, updated directly by authorized match administrators.</p>
-      <div id="live-matches-container" class="alert alert-ok">No matches are currently live. Check Fixtures &amp; Results for upcoming kick-off times.</div>
+      <h2>Live Match Center <span class="badge badge-live">LIVE UPDATES</span></h2>
+      <p class="muted" style="margin-bottom:1rem;">Ongoing matches in Aliero competitions updated by authorized match officials.</p>
+      <div id="live-matches-container"><p class="muted">Checking live matches...</p></div>
     </div>
   </section>
 
@@ -244,34 +215,29 @@
   <section id="tab-competitions" class="section">
     <div class="card">
       <h2>Official Aliero Competitions</h2>
-      <p class="muted" style="margin-bottom:1rem;">WorldclassQwallo tracks formats, standings, fixtures, and winners across Aliero's four major football competitions.</p>
-      <div class="grid-2">
-        <div class="stat-box gold">
-          <div class="num" style="font-size:1.1rem;">1. Aliero Premier League</div>
-          <p class="muted" style="margin-top:0.35rem;">Flagship annual league competition determining the top club in Aliero across a full league table.</p>
-        </div>
-        <div class="stat-box">
-          <div class="num" style="font-size:1.1rem;">2. Aliero Champions League</div>
-          <p class="muted" style="margin-top:0.35rem;">Elite tournament featuring group stages and knockout rounds (Quarter-finals, Semi-finals, and Final).</p>
-        </div>
-        <div class="stat-box">
-          <div class="num" style="font-size:1.1rem;">3. Ramadan Cup</div>
-          <p class="muted" style="margin-top:0.35rem;">Annual Ramadan grassroots competition bringing together clubs and supporters across Aliero.</p>
-        </div>
-        <div class="stat-box gold">
-          <div class="num" style="font-size:1.1rem;">4. Maraqi Competition (Babbar Sallah)</div>
-          <p class="muted" style="margin-top:0.35rem;">Traditional Babbar Sallah festival tournament celebrating community football talent.</p>
-        </div>
-      </div>
+      <div id="competitions-cards" class="grid-2"><p class="muted">Loading competitions...</p></div>
     </div>
   </section>
 
-  <!-- 6. FIXTURES & RESULTS -->
+  <!-- 6. FIXTURES, RESULTS & STANDINGS -->
   <section id="tab-fixtures" class="section">
     <div class="card">
-      <h2>Fixtures, Results &amp; League Standings</h2>
-      <p class="muted" style="margin-bottom:0.85rem;">Scheduled matches, completed scores, goalscorers, and official competition tables.</p>
-      <div id="fixtures-list" class="muted">Match schedules and standings module will be activated in Stage 7 right after club and squad onboarding.</div>
+      <h2>League Standings &amp; Competition Table</h2>
+      <div style="max-width:340px;margin-bottom:0.85rem;">
+        <label>Select Competition</label>
+        <select id="standings-comp-select" onchange="loadStandingsAndMatches()"></select>
+      </div>
+      <div class="table-wrap" style="margin-bottom:1.25rem;">
+        <table>
+          <thead>
+            <tr><th>Pos</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>PTS</th></tr>
+          </thead>
+          <tbody id="standings-body"><tr><td colspan="10" class="muted">No completed league matches yet.</td></tr></tbody>
+        </table>
+      </div>
+
+      <h3>Fixtures &amp; Completed Results</h3>
+      <div id="matches-full-list"><p class="muted">Loading fixtures...</p></div>
     </div>
   </section>
 
@@ -279,14 +245,7 @@
   <section id="tab-news" class="section">
     <div class="card">
       <h2>Aliero Grassroots Football News</h2>
-      <p class="muted" style="margin-bottom:0.85rem;">Dedicated coverage of Aliero competitions, verified transfers, club announcements, and player achievements.</p>
-      <div id="news-list">
-        <div class="stat-box" style="margin-bottom:0.75rem;">
-          <div class="lbl">Platform Announcement</div>
-          <div class="num" style="font-size:1.05rem;margin:0.25rem 0;">WorldclassQwallo Digital Records System Launches for Aliero Football</div>
-          <p class="muted">WorldclassQwallo has officially commenced digital player documentation, club archiving, and AFA ID verification support across Aliero, Kebbi State.</p>
-        </div>
-      </div>
+      <div id="news-list"><p class="muted">Loading news...</p></div>
     </div>
   </section>
 
@@ -294,500 +253,5 @@
   <section id="tab-archives" class="section">
     <div class="card">
       <h2>Aliero Football Historical Archives</h2>
-      <p class="muted" style="margin-bottom:0.85rem;">Preserving past champions, historical club milestones, and verified football heritage of Aliero. Records lacking primary documentation are clearly labeled as unverified until confirmed.</p>
-      <div id="archives-list" class="muted">Historical tournament winners and club archive records will appear here as verified entries are published.</div>
-    </div>
-  </section>
-
-  <!-- 9. VERIFY PLAYER ID -->
-  <section id="tab-verify" class="section">
-    <div class="card" style="max-width:520px;margin:auto;">
-      <h2>Official AFA Player ID Verification</h2>
-      <p class="muted" style="margin-bottom:0.75rem;">Enter the player's AFA Registration Number (or scan the QR code on the back of their official AFA ID card).</p>
-      <div style="display:flex;gap:0.5rem;">
-        <input type="text" id="verify-input" placeholder="e.g. AFA001GFC" />
-        <button class="btn" onclick="verifyPlayer()">Verify</button>
-      </div>
-      <div id="verify-output"></div>
-    </div>
-  </section>
-
-  <!-- 10. ABOUT WORLDCLASSQWALLO -->
-  <section id="tab-about" class="section">
-    <div class="card">
-      <h2>About WorldclassQwallo</h2>
-      <p style="margin-bottom:0.75rem;"><strong>WorldclassQwallo</strong> is a dedicated digital grassroots football information, identification, and records platform built initially for <strong>Aliero, Kebbi State, Nigeria</strong>, with a long-term vision to serve all local government areas across Kebbi State.</p>
-      <div class="grid-2" style="margin-top:0.85rem;">
-        <div class="stat-box">
-          <div class="num" style="font-size:1rem;">Aliero Football Association (AFA)</div>
-          <p class="muted" style="margin-top:0.35rem;">The official governing and registration authority, owner/issuer of all official AFA Player ID cards, and custodian of official player eligibility.</p>
-        </div>
-        <div class="stat-box gold">
-          <div class="num" style="font-size:1rem;">WorldclassQwallo Technology Platform</div>
-          <p class="muted" style="margin-top:0.35rem;">Provides the digital database, QR verification infrastructure, competition tables, club archives, and local football reporting under AFA's authority.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 11. CONTACT -->
-  <section id="tab-contact" class="section">
-    <div class="card" style="max-width:600px;margin:auto;">
-      <h2>Contact WorldclassQwallo &amp; AFA Registry</h2>
-      <p class="muted" style="margin-bottom:0.85rem;">For club onboarding, player registration inquiries, historical archive submissions, or lost AFA ID card reports in Aliero, Kebbi State:</p>
-      <div class="stat-box gold" style="margin-bottom:0.85rem;">
-        <div class="lbl">Location</div>
-        <div class="num" style="font-size:1rem;">Aliero Local Government Area, Kebbi State, Nigeria</div>
-      </div>
-      <p class="muted">Club secretaries and tournament organizers can reach out directly to the WorldclassQwallo administrative desk or the Aliero Football Association (AFA) secretariat.</p>
-    </div>
-  </section>
-
-  <!-- 12. ADMIN PORTAL -->
-  <section id="tab-admin" class="section">
-    <div id="admin-login-box" class="card" style="max-width:420px;margin:auto;">
-      <h2>Administrator Sign In</h2>
-      <p class="muted" style="margin-bottom:0.75rem;">Authorized AFA &amp; WorldclassQwallo administrators only.</p>
-      <div id="login-msg"></div>
-      <div style="margin-bottom:0.75rem;">
-        <label>Username</label>
-        <input type="text" id="login-user" placeholder="superadmin" />
-      </div>
-      <div style="margin-bottom:1rem;">
-        <label>Password</label>
-        <input type="password" id="login-pass" placeholder="Enter password" onkeydown="if(event.key==='Enter') adminLogin()" />
-      </div>
-      <button id="login-btn" class="btn" style="width:100%;" onclick="adminLogin()">Sign In to Dashboard</button>
-    </div>
-
-    <div id="admin-dashboard" style="display:none;">
-      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
-        <div>
-          <h2 style="margin:0;">WorldclassQwallo Control Panel</h2>
-          <span class="muted" id="admin-welcome">Signed in</span>
-        </div>
-        <button class="btn btn-danger btn-sm" onclick="adminLogout()">Sign Out</button>
-      </div>
-
-      <div class="admin-subnav">
-        <button class="btn btn-sm" onclick="showAdminPanel('reg-players')">+ Register Player</button>
-        <button class="btn btn-sm btn-gold" onclick="showAdminPanel('reg-clubs')">+ Register Club (Senior / U17)</button>
-        <button class="btn btn-sm btn-outline" onclick="showAdminPanel('manage-players')">Manage Players &amp; ID Cards</button>
-      </div>
-
-      <!-- PANEL A: REGISTER PLAYER -->
-      <div id="panel-reg-players" class="card admin-panel">
-        <h3>Register New Player (AFA Registry &mdash; 3-Year ID Validity)</h3>
-        <div id="reg-msg"></div>
-        <div class="form-grid">
-          <div><label>Full Name *</label><input type="text" id="p-name" placeholder="Player Full Name" /></div>
-          <div><label>Date of Birth (Private) *</label><input type="date" id="p-dob" /></div>
-          <div>
-            <label>Category *</label>
-            <select id="p-cat">
-              <option value="Senior">Senior</option>
-              <option value="U17">U17 (Must be under 17)</option>
-            </select>
-          </div>
-          <div><label>Current Club *</label><select id="p-club"></select></div>
-          <div>
-            <label>Playing Position *</label>
-            <select id="p-pos">
-              <option value="Goalkeeper">Goalkeeper</option>
-              <option value="Defender">Defender</option>
-              <option value="Midfielder">Midfielder</option>
-              <option value="Forward">Forward</option>
-            </select>
-          </div>
-          <div><label>Indigene (LGA) *</label><input type="text" id="p-lga" value="Aliero" placeholder="e.g. Aliero" /></div>
-          <div><label>Custom Reg. No. (Optional)</label><input type="text" id="p-custom-reg" placeholder="Leave blank for auto e.g. AFA001GFC" /></div>
-          <div><label>Passport Photograph</label><input type="file" id="p-photo" accept="image/*" /></div>
-        </div>
-        <button class="btn btn-gold" style="margin-top:0.85rem;" onclick="registerPlayer()">Register Player &amp; Generate AFA ID</button>
-      </div>
-
-      <!-- PANEL B: REGISTER CLUB (25 SENIOR & 20 U17) -->
-      <div id="panel-reg-clubs" class="card admin-panel" style="display:none;">
-        <h3>Register Football Club (Senior / U17)</h3>
-        <p class="muted" style="margin-bottom:0.75rem;">Add all 25 Senior category clubs and 20 U17 category clubs. Leave Year Founded as "Unverified" if official documentation is not yet available.</p>
-        <div id="club-msg"></div>
-        <div class="form-grid">
-          <div><label>Club Name *</label><input type="text" id="c-name" placeholder="e.g. Gidan Gona FC" /></div>
-          <div><label>Club Code (2-5 Letters) *</label><input type="text" id="c-code" maxlength="5" placeholder="e.g. GFC" /></div>
-          <div>
-            <label>Category Scope *</label>
-            <select id="c-scope">
-              <option value="Senior">Senior Category Only</option>
-              <option value="U17">U17 Category Only</option>
-              <option value="Both">Both Senior &amp; U17</option>
-            </select>
-          </div>
-          <div><label>Year Founded</label><input type="text" id="c-founded" value="Unverified" placeholder="e.g. 2014 or Unverified" /></div>
-          <div><label>Official Club Logo</label><input type="file" id="c-logo" accept="image/*" /></div>
-        </div>
-        <div class="form-grid" style="margin-top:0.75rem;">
-          <div><label>Club History (Verified Facts)</label><textarea id="c-history" rows="2" placeholder="Enter verified club background..."></textarea></div>
-          <div><label>Achievements &amp; Trophies</label><textarea id="c-trophies" rows="2" placeholder="e.g. 2024 Aliero Premier League Winners"></textarea></div>
-        </div>
-        <button class="btn" style="margin-top:0.85rem;" onclick="registerClub()">Save Football Club</button>
-      </div>
-
-      <!-- PANEL C: MANAGE PLAYERS & DOWNLOAD AFA ID CARDS -->
-      <div id="panel-manage-players" class="card admin-panel">
-        <h3>Registered Players &amp; Official AFA PDF ID Cards</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Reg. No.</th><th>Name</th><th>Club</th><th>Cat</th><th>Age</th><th>Indigene</th><th>Expiry</th><th>AFA ID Card</th></tr>
-            </thead>
-            <tbody id="admin-players-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer>
-  <strong>WorldclassQwallo</strong> &mdash; Grassroots Football Information, Identification &amp; Records Platform (Aliero, Kebbi State, Nigeria)<br />
-  Official Player IDs issued under the authority of the <strong>Aliero Football Association (AFA)</strong>.
-</footer>
-
-<script>
-  let authToken = localStorage.getItem('wq_token') || '';
-  let allClubs = [];
-
-  function toggleMobileMenu() {
-    document.getElementById('main-nav').classList.toggle('open');
-  }
-
-  function showTab(tabName) {
-    document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
-    document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
-    const target = document.getElementById('tab-' + tabName);
-    if (target) target.classList.add('active');
-    const navBtn = document.getElementById('nav-' + tabName);
-    if (navBtn) navBtn.classList.add('active');
-    document.getElementById('main-nav').classList.remove('open');
-
-    if (tabName === 'players') loadPublicPlayers();
-    if (tabName === 'clubs') loadClubs();
-    if (tabName === 'admin' && authToken) loadAdminDashboard();
-  }
-
-  function showAdminPanel(panelName) {
-    document.querySelectorAll('.admin-panel').forEach(p => p.style.display = 'none');
-    const target = document.getElementById('panel-' + panelName);
-    if (target) target.style.display = 'block';
-  }
-
-  async function loadStatsAndClubs() {
-    try {
-      const res = await fetch('/api/public/summary');
-      if (res.ok) {
-        const data = await res.json();
-        document.getElementById('home-players').textContent = data.total_players ?? 0;
-        document.getElementById('home-clubs').textContent = data.total_clubs ?? 0;
-      }
-    } catch (e) { console.log('Summary fetch pending:', e); }
-    await loadClubs();
-  }
-
-  async function loadClubs() {
-    try {
-      const res = await fetch('/api/public/clubs');
-      if (!res.ok) return;
-      allClubs = await res.json();
-
-      const pubSelect = document.getElementById('pub-club');
-      const admSelect = document.getElementById('p-club');
-      pubSelect.innerHTML = '<option value="">All Clubs</option>';
-      if (admSelect) admSelect.innerHTML = '';
-
-      allClubs.forEach(c => {
-        pubSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
-        if (admSelect) admSelect.innerHTML += `<option value="${c.id}">${c.name} (${c.code} - ${c.scope})</option>`;
-      });
-
-      renderClubs();
-    } catch (e) { console.error(e); }
-  }
-
-  function renderClubs() {
-    const grid = document.getElementById('clubs-cards-grid');
-    const scopeFilter = (document.getElementById('club-scope-filter')?.value || '').toLowerCase();
-    const q = (document.getElementById('club-search-input')?.value || '').trim().toLowerCase();
-
-    const filtered = allClubs.filter(c => {
-      const matchesScope = !scopeFilter || (c.scope || '').toLowerCase() === scopeFilter;
-      const matchesQ = !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
-      return matchesScope && matchesQ;
-    });
-
-    if (!filtered.length) {
-      grid.innerHTML = '<p class="muted">No matching clubs found.</p>';
-      return;
-    }
-
-    grid.innerHTML = filtered.map(c => {
-      const total = (c.u17_count ?? 0) + (c.senior_count ?? 0);
-      return `
-        <div class="club-card">
-          <div class="club-head">
-            ${c.logo_url ? `<img src="${c.logo_url}" class="club-logo" alt="${c.name}" />` : ''}
-            <div>
-              <strong style="font-size:1.05rem;color:var(--navy);">${c.name}</strong>
-              <div style="font-size:0.76rem;color:var(--muted);">Code: <strong>${c.code}</strong> &bull; Category: <strong>${c.scope}</strong> &bull; Founded: <strong>${c.founded_year || 'Unverified'}</strong></div>
-            </div>
-          </div>
-          <p class="muted" style="margin-bottom:0.45rem;">${c.history ? c.history : 'Official historical profile pending verified documentation.'}</p>
-          ${c.achievements ? `<p style="font-size:0.82rem;margin-bottom:0.45rem;"><strong>Achievements:</strong> ${c.achievements}</p>` : ''}
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border);font-size:0.8rem;">
-            <span>Squad: <strong>${total}</strong> (Senior: ${c.senior_count ?? 0}, U17: ${c.u17_count ?? 0})</span>
-            <button class="btn btn-sm btn-outline" onclick="filterClubPlayers(${c.id})">View Squad</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function filterClubPlayers(clubId) {
-    showTab('players');
-    document.getElementById('pub-club').value = String(clubId);
-    loadPublicPlayers();
-  }
-
-  async function loadPublicPlayers() {
-    const search = document.getElementById('pub-search').value.trim();
-    const clubId = document.getElementById('pub-club').value;
-    const cat = document.getElementById('pub-cat').value;
-    const params = new URLSearchParams();
-    if (search) params.append('q', search);
-    if (clubId) params.append('club_id', clubId);
-    if (cat) params.append('category', cat);
-
-    try {
-      const res = await fetch('/api/public/players?' + params.toString());
-      const tbody = document.getElementById('pub-players-body');
-      if (!res.ok) {
-        tbody.innerHTML = '<tr><td colspan="8" class="muted">Unable to load players right now.</td></tr>';
-        return;
-      }
-      const players = await res.json();
-      if (!players.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="muted">No matching players found.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = players.map(p => `
-        <tr>
-          <td><strong>${p.reg_number}</strong></td>
-          <td>${p.full_name}</td>
-          <td>${p.club_name || '-'}</td>
-          <td>${p.position}</td>
-          <td>${p.category}</td>
-          <td>${p.age} yrs</td>
-          <td>${p.indigene_lga || 'Aliero'}</td>
-          <td><span class="badge ${p.status === 'ACTIVE' ? 'badge-valid' : 'badge-suspended'}">${p.status}</span></td>
-        </tr>
-      `).join('');
-    } catch (e) { console.error(e); }
-  }
-
-  async function verifyPlayer(codeOverride) {
-    const regNo = (codeOverride || document.getElementById('verify-input').value).trim().toUpperCase();
-    const out = document.getElementById('verify-output');
-    if (!regNo) {
-      out.innerHTML = '<div class="alert alert-err" style="margin-top:0.75rem;">Please enter an AFA Registration Number.</div>';
-      return;
-    }
-    out.innerHTML = '<p class="muted" style="margin-top:0.75rem;">Verifying with AFA registry...</p>';
-    try {
-      const res = await fetch('/api/public/verify/' + encodeURIComponent(regNo));
-      if (!res.ok) {
-        out.innerHTML = '<div class="alert alert-err" style="margin-top:0.75rem;">No official AFA record found for <strong>' + regNo + '</strong>.</div>';
-        return;
-      }
-      const p = await res.json();
-      const isValid = p.status === 'ACTIVE';
-      out.innerHTML = `
-        <div class="verify-box">
-          <div class="verify-head">
-            <img src="/static/assets/afa_logo.png" onerror="this.style.display='none'" alt="AFA" />
-            <div>
-              <strong>ALIERO FOOTBALL ASSOCIATION (AFA)</strong>
-              <div style="font-size:0.74rem;color:var(--gold);">OFFICIAL PLAYER ID VERIFICATION</div>
-            </div>
-          </div>
-          <div class="verify-body">
-            ${p.photo_url ? `<img src="${p.photo_url}" class="verify-photo" alt="Player Photo" />` : ''}
-            <h3>${p.full_name}</h3>
-            <p><strong>Reg. No.:</strong> ${p.reg_number}</p>
-            <p><strong>Club:</strong> ${p.club_name}</p>
-            <p><strong>Category:</strong> ${p.category} &bull; <strong>Position:</strong> ${p.position}</p>
-            <p><strong>Valid Until:</strong> ${p.expiry_date}</p>
-            <div style="margin-top:0.65rem;">
-              <span class="badge ${isValid ? 'badge-valid' : 'badge-suspended'}">${isValid ? 'VERIFIED & ACTIVE' : p.status}</span>
-            </div>
-            <p class="muted" style="font-size:0.72rem;margin-top:0.75rem;">Issuing Authority: Aliero Football Association (AFA) &bull; Hosted on WorldclassQwallo</p>
-          </div>
-        </div>
-      `;
-    } catch (e) {
-      out.innerHTML = '<div class="alert alert-err" style="margin-top:0.75rem;">Network error while verifying ID. Please retry.</div>';
-    }
-  }
-
-  async function adminLogin() {
-    const username = document.getElementById('login-user').value.trim();
-    const password = document.getElementById('login-pass').value.trim();
-    const msg = document.getElementById('login-msg');
-    const btn = document.getElementById('login-btn');
-    msg.innerHTML = '';
-    btn.textContent = 'Connecting to server...';
-    btn.disabled = true;
-
-    const form = new URLSearchParams();
-    form.append('username', username);
-    form.append('password', password);
-
-    try {
-      const res = await fetch('/api/auth/login', { method: 'POST', body: form });
-      const data = await res.json();
-      if (!res.ok) {
-        msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Invalid username or password'}</div>`;
-        btn.textContent = 'Sign In to Dashboard';
-        btn.disabled = false;
-        return;
-      }
-      authToken = data.access_token;
-      localStorage.setItem('wq_token', authToken);
-      document.getElementById('admin-welcome').textContent = `Signed in as ${data.full_name} (${data.role})`;
-      loadAdminDashboard();
-    } catch (e) {
-      msg.innerHTML = '<div class="alert alert-err">Slow network or server waking up. Wait 15 seconds and tap Sign In again.</div>';
-    } finally {
-      btn.textContent = 'Sign In to Dashboard';
-      btn.disabled = false;
-    }
-  }
-
-  function adminLogout() {
-    authToken = '';
-    localStorage.removeItem('wq_token');
-    document.getElementById('admin-dashboard').style.display = 'none';
-    document.getElementById('admin-login-box').style.display = 'block';
-  }
-
-  async function loadAdminDashboard() {
-    document.getElementById('admin-login-box').style.display = 'none';
-    document.getElementById('admin-dashboard').style.display = 'block';
-    document.getElementById('panel-manage-players').style.display = 'block';
-    try {
-      const res = await fetch('/api/admin/players', {
-        headers: { 'Authorization': 'Bearer ' + authToken }
-      });
-      if (res.status === 401) { adminLogout(); return; }
-      const players = await res.json();
-      const tbody = document.getElementById('admin-players-body');
-      if (!players.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="muted">No players registered yet. Use the form above to register your first player.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = players.map(p => `
-        <tr>
-          <td><strong>${p.reg_number}</strong></td>
-          <td>${p.full_name}</td>
-          <td>${p.club_name || '-'}</td>
-          <td>${p.category}</td>
-          <td>${p.age} yrs</td>
-          <td>${p.indigene_lga || 'Aliero'}</td>
-          <td>${p.expiry_date}</td>
-          <td><a class="btn btn-sm btn-gold" href="/api/admin/players/${p.id}/card?token=${authToken}" target="_blank">Download PDF</a></td>
-        </tr>
-      `).join('');
-    } catch (e) { console.error(e); }
-  }
-
-  async function registerClub() {
-    const msg = document.getElementById('club-msg');
-    const fd = new FormData();
-    fd.append('name', document.getElementById('c-name').value.trim());
-    fd.append('code', document.getElementById('c-code').value.trim().toUpperCase());
-    fd.append('category_scope', document.getElementById('c-scope').value);
-    fd.append('founded_year', document.getElementById('c-founded').value.trim() || 'Unverified');
-    fd.append('history', document.getElementById('c-history').value.trim());
-    fd.append('achievements', document.getElementById('c-trophies').value.trim());
-    const logoFile = document.getElementById('c-logo').files[0];
-    if (logoFile) fd.append('logo', logoFile);
-
-    try {
-      const res = await fetch('/api/admin/clubs', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + authToken },
-        body: fd
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Club registration failed'}</div>`;
-        return;
-      }
-      msg.innerHTML = `<div class="alert alert-ok">Added club <strong>${data.name}</strong> (${data.code})!</div>`;
-      document.getElementById('c-name').value = '';
-      document.getElementById('c-code').value = '';
-      document.getElementById('c-history').value = '';
-      document.getElementById('c-trophies').value = '';
-      await loadStatsAndClubs();
-    } catch (e) {
-      msg.innerHTML = '<div class="alert alert-err">Network error while saving club.</div>';
-    }
-  }
-
-  async function registerPlayer() {
-    const msg = document.getElementById('reg-msg');
-    const fd = new FormData();
-    fd.append('full_name', document.getElementById('p-name').value.trim());
-    fd.append('dob', document.getElementById('p-dob').value);
-    fd.append('category', document.getElementById('p-cat').value);
-    fd.append('club_id', document.getElementById('p-club').value);
-    fd.append('position', document.getElementById('p-pos').value);
-    fd.append('indigene_lga', document.getElementById('p-lga').value.trim() || 'Aliero');
-    const customReg = document.getElementById('p-custom-reg').value.trim();
-    if (customReg) fd.append('custom_reg_number', customReg);
-    const photoFile = document.getElementById('p-photo').files[0];
-    if (photoFile) fd.append('photo', photoFile);
-
-    try {
-      const res = await fetch('/api/admin/players', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + authToken },
-        body: fd
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Registration failed'}</div>`;
-        return;
-      }
-      msg.innerHTML = `<div class="alert alert-ok">Registered <strong>${data.full_name}</strong> (${data.reg_number}) &bull; Valid until ${data.expiry_date}!</div>`;
-      document.getElementById('p-name').value = '';
-      document.getElementById('p-custom-reg').value = '';
-      loadAdminDashboard();
-      loadStatsAndClubs();
-    } catch (e) {
-      msg.innerHTML = '<div class="alert alert-err">Error submitting player registration.</div>';
-    }
-  }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    loadStatsAndClubs();
-    loadPublicPlayers();
-    const params = new URLSearchParams(window.location.search);
-    const verifyCode = params.get('verify');
-    if (verifyCode) {
-      document.getElementById('verify-input').value = verifyCode;
-      showTab('verify');
-      verifyPlayer(verifyCode);
-    }
-  });
-</script>
-</body>
-</html>
+      <p class="muted" style="margin-bottom:0.85rem;">Preserving verified champions, club milestones, and historical records of Aliero football.</p>
+      <div id="archives-list"><p class="muted
