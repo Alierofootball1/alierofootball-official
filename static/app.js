@@ -96,14 +96,14 @@ function renderClubs() {
     return `
       <div class="club-card">
         <div class="club-head">
-          ${c.logo_url ? `<img src="\({c.logo_url}" class="club-logo" alt="\){c.name}" />` : ''}
+          ${c.logo_url ? `<img src="${c.logo_url}" class="club-logo" alt="${c.name}" />` : ''}
           <div>
             <strong style="font-size:1.05rem;color:var(--navy);">${c.name}</strong>
             <div style="font-size:0.76rem;color:var(--muted);">Code: <strong>${c.code}</strong> &bull; Category: <strong>${c.scope}</strong> &bull; Founded: <strong>${c.founded_year || 'Unverified'}</strong></div>
           </div>
         </div>
         <p class="muted" style="margin-bottom:0.45rem;">${c.history ? c.history : 'Official historical profile pending verified documentation.'}</p>
-        ${c.achievements ? `<p style="font-size:0.82rem;margin-bottom:0.45rem;"><strong>Achievements:</strong> \${c.achievements}</p>` : ''}
+        ${c.achievements ? `<p style="font-size:0.82rem;margin-bottom:0.45rem;"><strong>Achievements:</strong> ${c.achievements}</p>` : ''}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border);font-size:0.8rem;">
           <span>Squad: <strong>${total}</strong> (Senior: ${c.senior_count ?? 0}, U17: ${c.u17_count ?? 0})</span>
           <button class="btn btn-sm btn-outline" onclick="filterClubPlayers(${c.id})">View Squad</button>
@@ -174,7 +174,7 @@ async function loadCompetitions() {
         <div class="lbl">${c.format_type} &bull; ${c.status}</div>
         <div class="num" style="font-size:1.1rem;margin:0.2rem 0;">${c.name} (${c.season})</div>
         <p class="muted">${c.description || ''}</p>
-        ${c.champion ? `<p style="font-size:0.82rem;margin-top:0.35rem;"><strong>Champion:</strong> \${c.champion}</p>` : ''}
+        ${c.champion ? `<p style="font-size:0.82rem;margin-top:0.35rem;"><strong>Champion:</strong> ${c.champion}</p>` : ''}
       </div>
     `).join('');
   } catch (e) {}
@@ -194,7 +194,7 @@ async function loadLiveMatches() {
       <div class="match-card" style="border-left:4px solid var(--danger);">
         <div style="font-size:0.76rem;font-weight:700;color:var(--danger);">${m.competition_name} &bull; ${m.stage} &bull; LIVE</div>
         <div style="font-size:1.15rem;font-weight:800;margin:0.35rem 0;">${m.home_club} ${m.home_score} - ${m.away_score} ${m.away_club}</div>
-        ${m.goalscorers ? `<div class="muted">Goalscorers: \${m.goalscorers}</div>` : ''}
+        ${m.goalscorers ? `<div class="muted">Goalscorers: ${m.goalscorers}</div>` : ''}
       </div>
     `).join('');
   } catch (e) {}
@@ -240,8 +240,8 @@ async function loadStandingsAndMatches() {
             <div style="font-size:1.05rem;font-weight:800;margin:0.35rem 0;">
               ${m.home_club} ${m.status === 'SCHEDULED' ? 'vs' : m.home_score + ' - ' + m.away_score} ${m.away_club}
             </div>
-            ${m.goalscorers ? `<div class="muted">Goalscorers: \${m.goalscorers}</div>` : ''}
-            ${m.match_report ? `<div class="muted" style="margin-top:0.2rem;">Report: \${m.match_report}</div>` : ''}
+            ${m.goalscorers ? `<div class="muted">Goalscorers: ${m.goalscorers}</div>` : ''}
+            ${m.match_report ? `<div class="muted" style="margin-top:0.2rem;">Report: ${m.match_report}</div>` : ''}
           </div>
         `).join('');
       }
@@ -322,7 +322,7 @@ async function verifyPlayer(codeOverride) {
           </div>
         </div>
         <div class="verify-body">
-          ${p.photo_url ? `<img src="\${p.photo_url}" class="verify-photo" alt="Player Photo" />` : ''}
+          ${p.photo_url ? `<img src="${p.photo_url}" class="verify-photo" alt="Player Photo" />` : ''}
           <h3>${p.full_name}</h3>
           <p><strong>Reg. No.:</strong> ${p.reg_number}</p>
           <p><strong>Club:</strong> ${p.club_name}</p>
@@ -488,4 +488,212 @@ async function createMatch() {
   fd.append('match_date', document.getElementById('m-date').value);
   fd.append('kickoff_time', document.getElementById('m-time').value);
   fd.append('status', document.getElementById('m-status').value);
-  fd.append('home_score
+  fd.append('home_score', document.getElementById('m-hscore').value);
+  fd.append('away_score', document.getElementById('m-ascore').value);
+  fd.append('goalscorers', document.getElementById('m-scorers').value);
+  fd.append('match_report', document.getElementById('m-report').value);
+
+  try {
+    const res = await fetch('/api/admin/matches', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + authToken },
+      body: fd
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Failed to save match'}</div>`;
+      return;
+    }
+    msg.innerHTML = `<div class="alert alert-ok">Match #${data.id} saved (${data.status})!</div>`;
+    loadAdminMatches();
+    loadInitialData();
+  } catch (e) {
+    msg.innerHTML = '<div class="alert alert-err">Network error saving match.</div>';
+  }
+}
+
+async function loadAdminMatches() {
+  try {
+    const res = await fetch('/api/public/matches');
+    const box = document.getElementById('admin-matches-list');
+    if (!res.ok) return;
+    const matches = await res.json();
+    if (!matches.length) {
+      box.innerHTML = '<p class="muted">No fixtures recorded yet.</p>';
+      return;
+    }
+    box.innerHTML = matches.map(m => `
+      <div class="match-card">
+        <strong>${m.competition_name} (${m.stage}) &mdash; ${m.match_date}</strong>
+        <div style="margin:0.35rem 0;">${m.home_club} vs ${m.away_club}</div>
+        <div class="form-grid">
+          <div>
+            <label>Status</label>
+            <select id="upd-st-${m.id}">
+              <option value="SCHEDULED" ${m.status === 'SCHEDULED' ? 'selected' : ''}>SCHEDULED</option>
+              <option value="LIVE" ${m.status === 'LIVE' ? 'selected' : ''}>LIVE</option>
+              <option value="COMPLETED" ${m.status === 'COMPLETED' ? 'selected' : ''}>COMPLETED</option>
+            </select>
+          </div>
+          <div><label>Home</label><input type="number" id="upd-hs-${m.id}" value="${m.home_score}" /></div>
+          <div><label>Away</label><input type="number" id="upd-as-${m.id}" value="${m.away_score}" /></div>
+          <div><label>Goalscorers</label><input type="text" id="upd-gs-${m.id}" value="${m.goalscorers || ''}" /></div>
+        </div>
+        <button class="btn btn-sm btn-gold" style="margin-top:0.5rem;" onclick="updateMatchScore(${m.id})">Update Score</button>
+      </div>
+    `).join('');
+  } catch (e) {}
+}
+
+async function updateMatchScore(matchId) {
+  const fd = new FormData();
+  fd.append('status', document.getElementById('upd-st-' + matchId).value);
+  fd.append('home_score', document.getElementById('upd-hs-' + matchId).value);
+  fd.append('away_score', document.getElementById('upd-as-' + matchId).value);
+  fd.append('goalscorers', document.getElementById('upd-gs-' + matchId).value);
+
+  const res = await fetch('/api/admin/matches/' + matchId, {
+    method: 'PUT',
+    headers: { 'Authorization': 'Bearer ' + authToken },
+    body: fd
+  });
+  if (res.ok) {
+    alert('Match score updated!');
+    loadAdminMatches();
+    loadInitialData();
+  }
+}
+
+async function publishNews() {
+  const msg = document.getElementById('news-msg');
+  const fd = new FormData();
+  fd.append('title', document.getElementById('n-title').value.trim());
+  fd.append('category', document.getElementById('n-cat').value);
+  fd.append('summary', document.getElementById('n-summary').value.trim());
+
+  const res = await fetch('/api/admin/news', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + authToken },
+    body: fd
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Error publishing news'}</div>`;
+    return;
+  }
+  msg.innerHTML = `<div class="alert alert-ok">Published: ${data.title}</div>`;
+  document.getElementById('n-title').value = '';
+  document.getElementById('n-summary').value = '';
+  loadNews();
+}
+
+async function addArchive() {
+  const msg = document.getElementById('arch-msg');
+  const fd = new FormData();
+  fd.append('title', document.getElementById('a-title').value.trim());
+  fd.append('year_or_era', document.getElementById('a-year').value.trim());
+  fd.append('verification_status', document.getElementById('a-verified').value);
+  fd.append('details', document.getElementById('a-details').value.trim());
+
+  const res = await fetch('/api/admin/archives', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + authToken },
+    body: fd
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Error saving archive'}</div>`;
+    return;
+  }
+  msg.innerHTML = `<div class="alert alert-ok">Saved Archive: ${data.title}</div>`;
+  document.getElementById('a-title').value = '';
+  document.getElementById('a-details').value = '';
+  loadArchives();
+}
+
+function downloadJsonBackup() {
+  window.open('/api/admin/backup/json?token=' + encodeURIComponent(authToken), '_blank');
+}
+
+async function changeMyPassword() {
+  const msg = document.getElementById('pw-msg');
+  const fd = new FormData();
+  fd.append('current_password', document.getElementById('pw-old').value);
+  fd.append('new_password', document.getElementById('pw-new').value);
+
+  const res = await fetch('/api/admin/change-password', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + authToken },
+    body: fd
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Password update failed'}</div>`;
+    return;
+  }
+  msg.innerHTML = `<div class="alert alert-ok">${data.message}</div>`;
+  document.getElementById('pw-old').value = '';
+  document.getElementById('pw-new').value = '';
+  loadAuditLogs();
+}
+
+async function createStaffUser() {
+  const msg = document.getElementById('staff-msg');
+  const fd = new FormData();
+  fd.append('username', document.getElementById('u-user').value.trim());
+  fd.append('full_name', document.getElementById('u-name').value.trim());
+  fd.append('password', document.getElementById('u-pass').value);
+  fd.append('role', document.getElementById('u-role').value);
+
+  const res = await fetch('/api/admin/users', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + authToken },
+    body: fd
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Could not create administrator'}</div>`;
+    return;
+  }
+  msg.innerHTML = `<div class="alert alert-ok">Created ${data.username} (${data.role})!</div>`;
+  document.getElementById('u-user').value = '';
+  document.getElementById('u-name').value = '';
+  document.getElementById('u-pass').value = '';
+  loadAuditLogs();
+}
+
+async function loadAuditLogs() {
+  try {
+    const res = await fetch('/api/admin/audit-logs', {
+      headers: { 'Authorization': 'Bearer ' + authToken }
+    });
+    const tbody = document.getElementById('audit-logs-body');
+    if (!res.ok) return;
+    const logs = await res.json();
+    if (!logs.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">No activity logs yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = logs.map(l => `
+      <tr>
+        <td>${l.timestamp}</td>
+        <td><strong>${l.actor}</strong></td>
+        <td>${l.action}</td>
+        <td>${l.target}</td>
+        <td>${l.details}</td>
+      </tr>
+    `).join('');
+  } catch (e) {}
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadInitialData();
+  loadPublicPlayers();
+  const params = new URLSearchParams(window.location.search);
+  const verifyCode = params.get('verify');
+  if (verifyCode) {
+    document.getElementById('verify-input').value = verifyCode;
+    showTab('verify');
+    verifyPlayer(verifyCode);
+  }
+});
