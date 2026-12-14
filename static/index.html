@@ -55,7 +55,7 @@
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
     label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--navy); margin-bottom: 0.2rem; }
     input, select, textarea { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
-    .btn { background: var(--navy); color: var(--white); border: none; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.86rem; }
+    .btn { background: var(--navy); color: var(--white); border: none; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.86rem; text-decoration: none; display: inline-block; }
     .btn:hover { opacity: 0.92; }
     .btn-gold { background: var(--gold); color: var(--navy); }
     .btn-outline { background: transparent; border: 1.5px solid var(--navy); color: var(--navy); }
@@ -63,12 +63,12 @@
     .btn-sm { padding: 0.32rem 0.6rem; font-size: 0.76rem; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { background: var(--navy); color: var(--white); font-size: 0.74rem; text-transform: uppercase; }
     .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
     .badge-valid { background: #C6F6D5; color: var(--success); }
     .badge-expired, .badge-suspended { background: #FED7D7; color: var(--danger); }
-    .badge-unpaid, .badge-warn { background: #FEFCBF; color: var(--warn); }
+    .badge-warn { background: #FEFCBF; color: var(--warn); }
     .badge-live { background: #FED7D7; color: var(--danger); border: 1px solid var(--danger); }
     .alert { padding: 0.75rem; border-radius: 6px; margin-bottom: 0.9rem; font-size: 0.88rem; font-weight: 600; }
     .alert-err { background: #FED7D7; color: var(--danger); }
@@ -78,8 +78,12 @@
     .verify-head img { width: 42px; height: 42px; object-fit: contain; background: var(--white); border-radius: 50%; padding: 2px; }
     .verify-body { padding: 1.15rem; text-align: center; }
     .verify-photo { width: 96px; height: 112px; object-fit: cover; border: 2px solid var(--navy); border-radius: 6px; margin-bottom: 0.65rem; }
+    .club-card { border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem; background: #FAFBFD; border-top: 4px solid var(--navy); }
+    .club-head { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.5rem; }
+    .club-logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--gold); background: var(--white); }
     .comp-pill { display: inline-block; background: #EDF2F7; color: var(--navy); padding: 0.35rem 0.7rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; margin: 0.25rem 0.25rem 0.25rem 0; border-left: 3px solid var(--gold); }
     .muted { color: var(--muted); font-size: 0.88rem; }
+    .admin-subnav { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 1rem; }
     footer { background: var(--navy); color: #CBD5E0; text-align: center; padding: 1.4rem 1rem; margin-top: 2.5rem; font-size: 0.82rem; }
     footer strong { color: var(--gold); }
   </style>
@@ -119,11 +123,11 @@
     <div class="hero">
       <div class="hero-badge">WORLDCLASSQWALLO &bull; ALIERO, KEBBI STATE</div>
       <h1>Documenting &amp; Elevating Grassroots Football in Aliero</h1>
-      <p>Official digital records, competition tracking, club histories, and Aliero Football Association (AFA) player identity verification — built for Aliero with a vision across Kebbi State.</p>
+      <p>Official digital records, competition tracking, club histories, and Aliero Football Association (AFA) player identity verification &mdash; built for Aliero with a vision across Kebbi State.</p>
       <div class="hero-actions">
         <button class="btn btn-gold" onclick="showTab('verify')">Verify AFA Player ID</button>
         <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('players')">Browse Players</button>
-        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('competitions')">Competitions</button>
+        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('clubs')">Explore Clubs</button>
       </div>
     </div>
 
@@ -186,16 +190,16 @@
           <select id="pub-cat" onchange="loadPublicPlayers()">
             <option value="">All Categories</option>
             <option value="Senior">Senior</option>
-            <option value="U-17">U17</option>
+            <option value="U17">U17</option>
           </select>
         </div>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Reg. No.</th><th>Player Name</th><th>Club</th><th>Position</th><th>Category</th><th>Age</th><th>ID Status</th></tr>
+            <tr><th>Reg. No.</th><th>Player Name</th><th>Club</th><th>Position</th><th>Category</th><th>Age</th><th>Indigene (LGA)</th><th>ID Status</th></tr>
           </thead>
-          <tbody id="pub-players-body"><tr><td colspan="7" class="muted">Loading players...</td></tr></tbody>
+          <tbody id="pub-players-body"><tr><td colspan="8" class="muted">Loading players...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -204,15 +208,25 @@
   <!-- 3. CLUBS -->
   <section id="tab-clubs" class="section">
     <div class="card">
-      <h2>Aliero Football Clubs &amp; Records</h2>
-      <p class="muted" style="margin-bottom:0.85rem;">Directory of registered clubs in Aliero, Kebbi State, including squad counts and historical records.</p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Code</th><th>Club Name</th><th>Scope</th><th>U17</th><th>Senior</th><th>Total Players</th></tr>
-          </thead>
-          <tbody id="pub-clubs-body"><tr><td colspan="6" class="muted">Loading clubs...</td></tr></tbody>
-        </table>
+      <h2>Aliero Football Clubs &amp; Historical Records</h2>
+      <p class="muted" style="margin-bottom:0.85rem;">Directory of registered Senior and U17 football clubs in Aliero, Kebbi State. Records without primary documentation are clearly marked as Unverified.</p>
+      <div class="form-grid" style="margin-bottom:1rem;">
+        <div>
+          <label>Filter by Category</label>
+          <select id="club-scope-filter" onchange="renderClubs()">
+            <option value="">All Clubs (Senior &amp; U17)</option>
+            <option value="Senior">Senior Clubs</option>
+            <option value="U17">U17 Clubs</option>
+            <option value="Both">Both Senior &amp; U17</option>
+          </select>
+        </div>
+        <div>
+          <label>Search Club Name or Code</label>
+          <input type="text" id="club-search-input" placeholder="e.g. Gidan Gona or GFC" oninput="renderClubs()" />
+        </div>
+      </div>
+      <div id="clubs-cards-grid" class="grid-2">
+        <p class="muted">Loading clubs...</p>
       </div>
     </div>
   </section>
@@ -257,7 +271,7 @@
     <div class="card">
       <h2>Fixtures, Results &amp; League Standings</h2>
       <p class="muted" style="margin-bottom:0.85rem;">Scheduled matches, completed scores, goalscorers, and official competition tables.</p>
-      <div id="fixtures-list" class="muted">Match schedules and standings module is ready for Stage 7 competition data entry.</div>
+      <div id="fixtures-list" class="muted">Match schedules and standings module will be activated in Stage 7 right after club and squad onboarding.</div>
     </div>
   </section>
 
@@ -343,7 +357,7 @@
         <label>Password</label>
         <input type="password" id="login-pass" placeholder="Enter password" onkeydown="if(event.key==='Enter') adminLogin()" />
       </div>
-      <button class="btn" style="width:100%;" onclick="adminLogin()">Sign In to Dashboard</button>
+      <button id="login-btn" class="btn" style="width:100%;" onclick="adminLogin()">Sign In to Dashboard</button>
     </div>
 
     <div id="admin-dashboard" style="display:none;">
@@ -355,20 +369,27 @@
         <button class="btn btn-danger btn-sm" onclick="adminLogout()">Sign Out</button>
       </div>
 
-      <div class="card">
-        <h3>Quick Player Registration (AFA Registry)</h3>
+      <div class="admin-subnav">
+        <button class="btn btn-sm" onclick="showAdminPanel('reg-players')">+ Register Player</button>
+        <button class="btn btn-sm btn-gold" onclick="showAdminPanel('reg-clubs')">+ Register Club (Senior / U17)</button>
+        <button class="btn btn-sm btn-outline" onclick="showAdminPanel('manage-players')">Manage Players &amp; ID Cards</button>
+      </div>
+
+      <!-- PANEL A: REGISTER PLAYER -->
+      <div id="panel-reg-players" class="card admin-panel">
+        <h3>Register New Player (AFA Registry &mdash; 3-Year ID Validity)</h3>
         <div id="reg-msg"></div>
         <div class="form-grid">
-          <div><label>Full Name *</label><input type="text" id="p-name" placeholder="Full Name" /></div>
-          <div><label>Date of Birth *</label><input type="date" id="p-dob" /></div>
+          <div><label>Full Name *</label><input type="text" id="p-name" placeholder="Player Full Name" /></div>
+          <div><label>Date of Birth (Private) *</label><input type="date" id="p-dob" /></div>
           <div>
             <label>Category *</label>
             <select id="p-cat">
               <option value="Senior">Senior</option>
-              <option value="U-17">U17</option>
+              <option value="U17">U17 (Must be under 17)</option>
             </select>
           </div>
-          <div><label>Club *</label><select id="p-club"></select></div>
+          <div><label>Current Club *</label><select id="p-club"></select></div>
           <div>
             <label>Playing Position *</label>
             <select id="p-pos">
@@ -378,17 +399,46 @@
               <option value="Forward">Forward</option>
             </select>
           </div>
-          <div><label>Passport Photograph *</label><input type="file" id="p-photo" accept="image/*" /></div>
+          <div><label>Indigene (LGA) *</label><input type="text" id="p-lga" value="Aliero" placeholder="e.g. Aliero" /></div>
+          <div><label>Custom Reg. No. (Optional)</label><input type="text" id="p-custom-reg" placeholder="Leave blank for auto e.g. AFA001GFC" /></div>
+          <div><label>Passport Photograph</label><input type="file" id="p-photo" accept="image/*" /></div>
         </div>
         <button class="btn btn-gold" style="margin-top:0.85rem;" onclick="registerPlayer()">Register Player &amp; Generate AFA ID</button>
       </div>
 
-      <div class="card">
-        <h3>Registered Players &amp; AFA PDF ID Cards</h3>
+      <!-- PANEL B: REGISTER CLUB (25 SENIOR & 20 U17) -->
+      <div id="panel-reg-clubs" class="card admin-panel" style="display:none;">
+        <h3>Register Football Club (Senior / U17)</h3>
+        <p class="muted" style="margin-bottom:0.75rem;">Add all 25 Senior category clubs and 20 U17 category clubs. Leave Year Founded as "Unverified" if official documentation is not yet available.</p>
+        <div id="club-msg"></div>
+        <div class="form-grid">
+          <div><label>Club Name *</label><input type="text" id="c-name" placeholder="e.g. Gidan Gona FC" /></div>
+          <div><label>Club Code (2-5 Letters) *</label><input type="text" id="c-code" maxlength="5" placeholder="e.g. GFC" /></div>
+          <div>
+            <label>Category Scope *</label>
+            <select id="c-scope">
+              <option value="Senior">Senior Category Only</option>
+              <option value="U17">U17 Category Only</option>
+              <option value="Both">Both Senior &amp; U17</option>
+            </select>
+          </div>
+          <div><label>Year Founded</label><input type="text" id="c-founded" value="Unverified" placeholder="e.g. 2014 or Unverified" /></div>
+          <div><label>Official Club Logo</label><input type="file" id="c-logo" accept="image/*" /></div>
+        </div>
+        <div class="form-grid" style="margin-top:0.75rem;">
+          <div><label>Club History (Verified Facts)</label><textarea id="c-history" rows="2" placeholder="Enter verified club background..."></textarea></div>
+          <div><label>Achievements &amp; Trophies</label><textarea id="c-trophies" rows="2" placeholder="e.g. 2024 Aliero Premier League Winners"></textarea></div>
+        </div>
+        <button class="btn" style="margin-top:0.85rem;" onclick="registerClub()">Save Football Club</button>
+      </div>
+
+      <!-- PANEL C: MANAGE PLAYERS & DOWNLOAD AFA ID CARDS -->
+      <div id="panel-manage-players" class="card admin-panel">
+        <h3>Registered Players &amp; Official AFA PDF ID Cards</h3>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Reg. No.</th><th>Name</th><th>Club</th><th>Cat</th><th>Age</th><th>Status</th><th>AFA ID Card</th></tr>
+              <tr><th>Reg. No.</th><th>Name</th><th>Club</th><th>Cat</th><th>Age</th><th>Indigene</th><th>Expiry</th><th>AFA ID Card</th></tr>
             </thead>
             <tbody id="admin-players-body"></tbody>
           </table>
@@ -425,6 +475,12 @@
     if (tabName === 'admin' && authToken) loadAdminDashboard();
   }
 
+  function showAdminPanel(panelName) {
+    document.querySelectorAll('.admin-panel').forEach(p => p.style.display = 'none');
+    const target = document.getElementById('panel-' + panelName);
+    if (target) target.style.display = 'block';
+  }
+
   async function loadStatsAndClubs() {
     try {
       const res = await fetch('/api/public/summary');
@@ -450,25 +506,55 @@
 
       allClubs.forEach(c => {
         pubSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
-        if (admSelect) admSelect.innerHTML += `<option value="${c.id}">${c.name} (${c.code})</option>`;
+        if (admSelect) admSelect.innerHTML += `<option value="${c.id}">${c.name} (${c.code} - ${c.scope})</option>`;
       });
 
-      const tbody = document.getElementById('pub-clubs-body');
-      if (!allClubs.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="muted">No clubs registered yet.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = allClubs.map(c => `
-        <tr>
-          <td><strong>${c.code}</strong></td>
-          <td>${c.name}</td>
-          <td>${c.scope || 'Aliero'}</td>
-          <td>${c.u17_count ?? 0}</td>
-          <td>${c.senior_count ?? 0}</td>
-          <td><strong>${(c.u17_count ?? 0) + (c.senior_count ?? 0)}</strong></td>
-        </tr>
-      `).join('');
+      renderClubs();
     } catch (e) { console.error(e); }
+  }
+
+  function renderClubs() {
+    const grid = document.getElementById('clubs-cards-grid');
+    const scopeFilter = (document.getElementById('club-scope-filter')?.value || '').toLowerCase();
+    const q = (document.getElementById('club-search-input')?.value || '').trim().toLowerCase();
+
+    const filtered = allClubs.filter(c => {
+      const matchesScope = !scopeFilter || (c.scope || '').toLowerCase() === scopeFilter;
+      const matchesQ = !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q);
+      return matchesScope && matchesQ;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = '<p class="muted">No matching clubs found.</p>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(c => {
+      const total = (c.u17_count ?? 0) + (c.senior_count ?? 0);
+      return `
+        <div class="club-card">
+          <div class="club-head">
+            ${c.logo_url ? `<img src="${c.logo_url}" class="club-logo" alt="${c.name}" />` : ''}
+            <div>
+              <strong style="font-size:1.05rem;color:var(--navy);">${c.name}</strong>
+              <div style="font-size:0.76rem;color:var(--muted);">Code: <strong>${c.code}</strong> &bull; Category: <strong>${c.scope}</strong> &bull; Founded: <strong>${c.founded_year || 'Unverified'}</strong></div>
+            </div>
+          </div>
+          <p class="muted" style="margin-bottom:0.45rem;">${c.history ? c.history : 'Official historical profile pending verified documentation.'}</p>
+          ${c.achievements ? `<p style="font-size:0.82rem;margin-bottom:0.45rem;"><strong>Achievements:</strong> ${c.achievements}</p>` : ''}
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border);font-size:0.8rem;">
+            <span>Squad: <strong>${total}</strong> (Senior: ${c.senior_count ?? 0}, U17: ${c.u17_count ?? 0})</span>
+            <button class="btn btn-sm btn-outline" onclick="filterClubPlayers(${c.id})">View Squad</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function filterClubPlayers(clubId) {
+    showTab('players');
+    document.getElementById('pub-club').value = String(clubId);
+    loadPublicPlayers();
   }
 
   async function loadPublicPlayers() {
@@ -484,12 +570,12 @@
       const res = await fetch('/api/public/players?' + params.toString());
       const tbody = document.getElementById('pub-players-body');
       if (!res.ok) {
-        tbody.innerHTML = '<tr><td colspan="7" class="muted">Unable to load players right now.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="muted">Unable to load players right now.</td></tr>';
         return;
       }
       const players = await res.json();
       if (!players.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="muted">No matching players found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="muted">No matching players found.</td></tr>';
         return;
       }
       tbody.innerHTML = players.map(p => `
@@ -500,6 +586,7 @@
           <td>${p.position}</td>
           <td>${p.category}</td>
           <td>${p.age} yrs</td>
+          <td>${p.indigene_lga || 'Aliero'}</td>
           <td><span class="badge ${p.status === 'ACTIVE' ? 'badge-valid' : 'badge-suspended'}">${p.status}</span></td>
         </tr>
       `).join('');
@@ -537,7 +624,7 @@
             <p><strong>Reg. No.:</strong> ${p.reg_number}</p>
             <p><strong>Club:</strong> ${p.club_name}</p>
             <p><strong>Category:</strong> ${p.category} &bull; <strong>Position:</strong> ${p.position}</p>
-            <p><strong>Valid Until:</strong> ${p.expiry_date || '3 Years from Issue'}</p>
+            <p><strong>Valid Until:</strong> ${p.expiry_date}</p>
             <div style="margin-top:0.65rem;">
               <span class="badge ${isValid ? 'badge-valid' : 'badge-suspended'}">${isValid ? 'VERIFIED & ACTIVE' : p.status}</span>
             </div>
@@ -546,15 +633,18 @@
         </div>
       `;
     } catch (e) {
-      out.innerHTML = '<div class="alert alert-err" style="margin-top:0.75rem;">Network error while verifying ID.</div>';
+      out.innerHTML = '<div class="alert alert-err" style="margin-top:0.75rem;">Network error while verifying ID. Please retry.</div>';
     }
   }
 
   async function adminLogin() {
     const username = document.getElementById('login-user').value.trim();
-    const password = document.getElementById('login-pass').value;
+    const password = document.getElementById('login-pass').value.trim();
     const msg = document.getElementById('login-msg');
+    const btn = document.getElementById('login-btn');
     msg.innerHTML = '';
+    btn.textContent = 'Connecting to server...';
+    btn.disabled = true;
 
     const form = new URLSearchParams();
     form.append('username', username);
@@ -565,13 +655,19 @@
       const data = await res.json();
       if (!res.ok) {
         msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Invalid username or password'}</div>`;
+        btn.textContent = 'Sign In to Dashboard';
+        btn.disabled = false;
         return;
       }
       authToken = data.access_token;
       localStorage.setItem('wq_token', authToken);
+      document.getElementById('admin-welcome').textContent = `Signed in as ${data.full_name} (${data.role})`;
       loadAdminDashboard();
     } catch (e) {
-      msg.innerHTML = '<div class="alert alert-err">Unable to connect to server.</div>';
+      msg.innerHTML = '<div class="alert alert-err">Slow network or server waking up. Wait 15 seconds and tap Sign In again.</div>';
+    } finally {
+      btn.textContent = 'Sign In to Dashboard';
+      btn.disabled = false;
     }
   }
 
@@ -585,6 +681,7 @@
   async function loadAdminDashboard() {
     document.getElementById('admin-login-box').style.display = 'none';
     document.getElementById('admin-dashboard').style.display = 'block';
+    document.getElementById('panel-manage-players').style.display = 'block';
     try {
       const res = await fetch('/api/admin/players', {
         headers: { 'Authorization': 'Bearer ' + authToken }
@@ -592,18 +689,57 @@
       if (res.status === 401) { adminLogout(); return; }
       const players = await res.json();
       const tbody = document.getElementById('admin-players-body');
+      if (!players.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="muted">No players registered yet. Use the form above to register your first player.</td></tr>';
+        return;
+      }
       tbody.innerHTML = players.map(p => `
         <tr>
           <td><strong>${p.reg_number}</strong></td>
           <td>${p.full_name}</td>
           <td>${p.club_name || '-'}</td>
           <td>${p.category}</td>
-          <td>${p.age}</td>
-          <td>${p.status}</td>
+          <td>${p.age} yrs</td>
+          <td>${p.indigene_lga || 'Aliero'}</td>
+          <td>${p.expiry_date}</td>
           <td><a class="btn btn-sm btn-gold" href="/api/admin/players/${p.id}/card?token=${authToken}" target="_blank">Download PDF</a></td>
         </tr>
       `).join('');
     } catch (e) { console.error(e); }
+  }
+
+  async function registerClub() {
+    const msg = document.getElementById('club-msg');
+    const fd = new FormData();
+    fd.append('name', document.getElementById('c-name').value.trim());
+    fd.append('code', document.getElementById('c-code').value.trim().toUpperCase());
+    fd.append('category_scope', document.getElementById('c-scope').value);
+    fd.append('founded_year', document.getElementById('c-founded').value.trim() || 'Unverified');
+    fd.append('history', document.getElementById('c-history').value.trim());
+    fd.append('achievements', document.getElementById('c-trophies').value.trim());
+    const logoFile = document.getElementById('c-logo').files[0];
+    if (logoFile) fd.append('logo', logoFile);
+
+    try {
+      const res = await fetch('/api/admin/clubs', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + authToken },
+        body: fd
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Club registration failed'}</div>`;
+        return;
+      }
+      msg.innerHTML = `<div class="alert alert-ok">Added club <strong>${data.name}</strong> (${data.code})!</div>`;
+      document.getElementById('c-name').value = '';
+      document.getElementById('c-code').value = '';
+      document.getElementById('c-history').value = '';
+      document.getElementById('c-trophies').value = '';
+      await loadStatsAndClubs();
+    } catch (e) {
+      msg.innerHTML = '<div class="alert alert-err">Network error while saving club.</div>';
+    }
   }
 
   async function registerPlayer() {
@@ -614,6 +750,9 @@
     fd.append('category', document.getElementById('p-cat').value);
     fd.append('club_id', document.getElementById('p-club').value);
     fd.append('position', document.getElementById('p-pos').value);
+    fd.append('indigene_lga', document.getElementById('p-lga').value.trim() || 'Aliero');
+    const customReg = document.getElementById('p-custom-reg').value.trim();
+    if (customReg) fd.append('custom_reg_number', customReg);
     const photoFile = document.getElementById('p-photo').files[0];
     if (photoFile) fd.append('photo', photoFile);
 
@@ -628,7 +767,9 @@
         msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Registration failed'}</div>`;
         return;
       }
-      msg.innerHTML = `<div class="alert alert-ok">Registered <strong>${data.full_name}</strong> (${data.reg_number})!</div>`;
+      msg.innerHTML = `<div class="alert alert-ok">Registered <strong>${data.full_name}</strong> (${data.reg_number}) &bull; Valid until ${data.expiry_date}!</div>`;
+      document.getElementById('p-name').value = '';
+      document.getElementById('p-custom-reg').value = '';
       loadAdminDashboard();
       loadStatsAndClubs();
     } catch (e) {
@@ -636,7 +777,6 @@
     }
   }
 
-  // Handle direct QR code scan links like ?verify=AFA001GFC
   window.addEventListener('DOMContentLoaded', () => {
     loadStatsAndClubs();
     loadPublicPlayers();
