@@ -3,140 +3,651 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Alierofootball | Official AFA25 Player Registry</title>
+  <title>WorldclassQwallo | Aliero Grassroots Football Platform</title>
   <style>
-    :root { --navy:#0B1F3A; --navy-mid:#163560; --gold:#E5A93C; --teal:#2E5B6B; --bg:#F4F7FB; --white:#FFFFFF; --text:#1A202C; --muted:#4A5568; --border:#CBD5E0; --success:#1E7E34; --danger:#C53030; --warn:#B7791F; }
-    * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-    body { background:var(--bg); color:var(--text); line-height:1.5; }
-    header { background:var(--navy); color:var(--white); padding:0.85rem 1rem; position:sticky; top:0; z-index:100; border-bottom:3px solid var(--gold); }
-    .nav-wrap { max-width:1200px; margin:auto; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; }
-    .brand { display:flex; align-items:center; gap:0.65rem; text-decoration:none; color:var(--white); }
-    .brand img { width:42px; height:42px; border-radius:50%; object-fit:cover; border:2px solid var(--gold); }
-    .brand-text strong { display:block; font-size:1rem; }
-    .brand-text span { font-size:0.7rem; color:var(--gold); text-transform:uppercase; letter-spacing:1px; }
-    nav { display:flex; gap:0.35rem; flex-wrap:wrap; }
-    nav button { background:transparent; border:1px solid transparent; color:var(--white); padding:0.4rem 0.7rem; border-radius:6px; cursor:pointer; font-weight:600; font-size:0.85rem; }
-    nav button:hover, nav button.active { background:var(--navy-mid); border-color:var(--gold); color:var(--gold); }
-    .card { background:var(--white); border:1px solid var(--border); border-radius:10px; padding:1.15rem; margin-bottom:1.15rem; box-shadow:0 2px 6px rgba(11,31,58,0.05); }
-    .hero { background:linear-gradient(135deg,#0B1F3A 0%,#163560 100%) !important; color:#FFFFFF !important; padding:2.5rem 1.25rem; text-align:center; border-radius:10px; margin-bottom:1.15rem; border:2px solid var(--gold); }
-    .hero-badge { display:inline-block; background:rgba(229,169,60,0.2); color:var(--gold); border:1px solid var(--gold); padding:0.25rem 0.75rem; border-radius:99px; font-size:0.75rem; font-weight:700; margin-bottom:0.85rem; }
-    .hero h1 { font-size:1.95rem; margin-bottom:0.65rem; color:#FFFFFF; }
-    .hero p { max-width:650px; margin:0 auto 1.25rem; color:#E2E8F0; font-size:0.95rem; }
-    .hero-actions { display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap; }
-    main { max-width:1200px; margin:1.5rem auto; padding:0 0.85rem; }
-    .section { display:none; }
-    .section.active { display:block; }
-    .card h2, .card h3 { color:var(--navy); margin-bottom:0.75rem; }
-    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.85rem; margin-bottom:1.15rem; }
-    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.15rem; }
-    .stat-box { background:var(--white); border-left:4px solid var(--navy); padding:0.9rem; border-radius:8px; border:1px solid var(--border); }
-    .stat-box.gold { border-left-color:var(--gold); }
-    .stat-box .num { font-size:1.55rem; font-weight:800; color:var(--navy); }
-    .stat-box .lbl { font-size:0.75rem; color:var(--muted); text-transform:uppercase; font-weight:700; }
-    .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0.75rem; }
-    label { display:block; font-size:0.8rem; font-weight:700; color:var(--navy); margin-bottom:0.2rem; }
-    input, select { width:100%; padding:0.55rem 0.7rem; border:1px solid var(--border); border-radius:6px; font-size:0.9rem; }
-    .btn { background:var(--navy); color:var(--white); border:none; padding:0.55rem 1rem; border-radius:6px; font-weight:700; cursor:pointer; font-size:0.88rem; }
-    .btn-gold { background:var(--gold); color:var(--navy); }
-    .btn-outline { background:transparent; border:1.5px solid var(--navy); color:var(--navy); }
-    .btn-sm { padding:0.3rem 0.55rem; font-size:0.76rem; }
-    .table-wrap { overflow-x:auto; }
-    table { width:100%; border-collapse:collapse; font-size:0.85rem; }
-    th, td { padding:0.6rem; text-align:left; border-bottom:1px solid var(--border); }
-    th { background:var(--navy); color:var(--white); font-size:0.75rem; text-transform:uppercase; }
-    .badge { display:inline-block; padding:0.2rem 0.5rem; border-radius:99px; font-size:0.72rem; font-weight:700; }
-    .badge-valid { background:#C6F6D5; color:var(--success); }
-    .badge-expired, .badge-suspended { background:#FED7D7; color:var(--danger); }
-    .badge-unpaid { background:#FEFCBF; color:var(--warn); }
-    .alert { padding:0.75rem; border-radius:6px; margin-bottom:0.9rem; font-size:0.88rem; font-weight:600; }
-    .alert-err { background:#FED7D7; color:var(--danger); }
-    .alert-ok { background:#C6F6D5; color:var(--success); }
-    .verify-box { max-width:460px; margin:1.15rem auto; border:2px solid var(--navy); border-radius:12px; overflow:hidden; background:var(--white); }
-    .verify-head { background:var(--navy); color:var(--white); padding:0.9rem; display:flex; align-items:center; gap:0.7rem; }
-    .verify-head img { width:40px; height:40px; object-fit:contain; background:var(--white); border-radius:50%; padding:2px; }
-    .verify-body { padding:1.15rem; text-align:center; }
-    .verify-photo { width:92px; height:108px; object-fit:cover; border:2px solid var(--navy); border-radius:6px; margin-bottom:0.65rem; }
-    footer { background:var(--navy); color:#CBD5E0; text-align:center; padding:1.35rem 1rem; margin-top:2.5rem; font-size:0.82rem; }
+    :root {
+      --navy: #0B1F3A;
+      --navy-mid: #163560;
+      --gold: #E5A93C;
+      --bg: #F4F7FB;
+      --white: #FFFFFF;
+      --text: #1A202C;
+      --muted: #4A5568;
+      --border: #CBD5E0;
+      --success: #1E7E34;
+      --danger: #C53030;
+      --warn: #B7791F;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { background: var(--navy); color: var(--white); padding: 0.85rem 1rem; position: sticky; top: 0; z-index: 100; border-bottom: 3px solid var(--gold); }
+    .nav-wrap { max-width: 1200px; margin: auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.65rem; }
+    .brand { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; color: var(--white); cursor: pointer; }
+    .brand img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); background: var(--white); }
+    .brand-text strong { display: block; font-size: 1.05rem; letter-spacing: 0.5px; }
+    .brand-text span { font-size: 0.68rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; }
+    .menu-toggle { display: none; background: var(--navy-mid); border: 1px solid var(--gold); color: var(--gold); padding: 0.4rem 0.7rem; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    nav { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+    nav button { background: transparent; border: 1px solid transparent; color: var(--white); padding: 0.38rem 0.62rem; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8rem; }
+    nav button:hover, nav button.active { background: var(--navy-mid); border-color: var(--gold); color: var(--gold); }
+    @media (max-width: 860px) {
+      .menu-toggle { display: inline-block; }
+      nav { display: none; width: 100%; flex-direction: column; padding-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.15); }
+      nav.open { display: flex; }
+      nav button { text-align: left; padding: 0.55rem 0.75rem; }
+    }
+    main { max-width: 1200px; margin: 1.25rem auto; padding: 0 0.85rem; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 1.15rem; margin-bottom: 1.15rem; box-shadow: 0 2px 6px rgba(11,31,58,0.05); }
+    .card h2, .card h3 { color: var(--navy); margin-bottom: 0.65rem; }
+    .hero { background: linear-gradient(135deg, #0B1F3A 0%, #163560 100%); color: #FFFFFF; padding: 2.2rem 1.25rem; text-align: center; border-radius: 10px; margin-bottom: 1.15rem; border: 2px solid var(--gold); }
+    .hero-badge { display: inline-block; background: rgba(229,169,60,0.2); color: var(--gold); border: 1px solid var(--gold); padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.74rem; font-weight: 700; margin-bottom: 0.75rem; }
+    .hero h1 { font-size: 1.85rem; margin-bottom: 0.6rem; color: #FFFFFF; }
+    .hero p { max-width: 680px; margin: 0 auto 1.2rem; color: #E2E8F0; font-size: 0.94rem; }
+    .hero-actions { display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem; margin-bottom: 1.15rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.15rem; }
+    .stat-box { background: var(--white); border-left: 4px solid var(--navy); padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border); }
+    .stat-box.gold { border-left-color: var(--gold); }
+    .stat-box .num { font-size: 1.45rem; font-weight: 800; color: var(--navy); }
+    .stat-box .lbl { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
+    label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--navy); margin-bottom: 0.2rem; }
+    input, select, textarea { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
+    .btn { background: var(--navy); color: var(--white); border: none; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.86rem; }
+    .btn:hover { opacity: 0.92; }
+    .btn-gold { background: var(--gold); color: var(--navy); }
+    .btn-outline { background: transparent; border: 1.5px solid var(--navy); color: var(--navy); }
+    .btn-danger { background: var(--danger); color: var(--white); }
+    .btn-sm { padding: 0.32rem 0.6rem; font-size: 0.76rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--navy); color: var(--white); font-size: 0.74rem; text-transform: uppercase; }
+    .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; }
+    .badge-valid { background: #C6F6D5; color: var(--success); }
+    .badge-expired, .badge-suspended { background: #FED7D7; color: var(--danger); }
+    .badge-unpaid, .badge-warn { background: #FEFCBF; color: var(--warn); }
+    .badge-live { background: #FED7D7; color: var(--danger); border: 1px solid var(--danger); }
+    .alert { padding: 0.75rem; border-radius: 6px; margin-bottom: 0.9rem; font-size: 0.88rem; font-weight: 600; }
+    .alert-err { background: #FED7D7; color: var(--danger); }
+    .alert-ok { background: #C6F6D5; color: var(--success); }
+    .verify-box { max-width: 460px; margin: 1.15rem auto; border: 2px solid var(--navy); border-radius: 12px; overflow: hidden; background: var(--white); }
+    .verify-head { background: var(--navy); color: var(--white); padding: 0.9rem; display: flex; align-items: center; gap: 0.7rem; }
+    .verify-head img { width: 42px; height: 42px; object-fit: contain; background: var(--white); border-radius: 50%; padding: 2px; }
+    .verify-body { padding: 1.15rem; text-align: center; }
+    .verify-photo { width: 96px; height: 112px; object-fit: cover; border: 2px solid var(--navy); border-radius: 6px; margin-bottom: 0.65rem; }
+    .comp-pill { display: inline-block; background: #EDF2F7; color: var(--navy); padding: 0.35rem 0.7rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; margin: 0.25rem 0.25rem 0.25rem 0; border-left: 3px solid var(--gold); }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    footer { background: var(--navy); color: #CBD5E0; text-align: center; padding: 1.4rem 1rem; margin-top: 2.5rem; font-size: 0.82rem; }
+    footer strong { color: var(--gold); }
   </style>
 </head>
 <body>
 
 <header>
   <div class="nav-wrap">
-    <a href="#" class="brand" onclick="showTab('home')">
-      <img src="/static/assets/website_logo.png" onerror="this.style.display='none'" alt="Logo" />
+    <div class="brand" onclick="showTab('home')">
+      <img src="/static/assets/afa_logo.png" onerror="this.style.display='none'" alt="AFA Logo" />
       <div class="brand-text">
-        <strong>ALIEROFOOTBALL</strong>
-        <span>Official AFA25 Player Registry</span>
+        <strong>WORLDCLASSQWALLO</strong>
+        <span>Aliero Grassroots Football Platform</span>
       </div>
-    </a>
-    <nav>
-      <button id="nav-home" class="active" onclick="showTab('home', this)">Home</button>
-      <button id="nav-players" onclick="showTab('players', this)">Players</button>
-      <button id="nav-clubs" onclick="showTab('clubs', this)">Clubs</button>
-      <button id="nav-verify" onclick="showTab('verify', this)">Verify ID</button>
-      <button id="nav-admin" onclick="showTab('admin', this)">Admin Portal</button>
+    </div>
+    <button class="menu-toggle" onclick="toggleMobileMenu()">Menu &#9776;</button>
+    <nav id="main-nav">
+      <button id="nav-home" class="active" onclick="showTab('home')">Home</button>
+      <button id="nav-players" onclick="showTab('players')">Players</button>
+      <button id="nav-clubs" onclick="showTab('clubs')">Clubs</button>
+      <button id="nav-live" onclick="showTab('live')">Live Scores</button>
+      <button id="nav-competitions" onclick="showTab('competitions')">Competitions</button>
+      <button id="nav-fixtures" onclick="showTab('fixtures')">Fixtures &amp; Results</button>
+      <button id="nav-news" onclick="showTab('news')">News</button>
+      <button id="nav-archives" onclick="showTab('archives')">Archives</button>
+      <button id="nav-verify" onclick="showTab('verify')">Verify Player ID</button>
+      <button id="nav-about" onclick="showTab('about')">About</button>
+      <button id="nav-contact" onclick="showTab('contact')">Contact</button>
+      <button id="nav-admin" onclick="showTab('admin')" style="border-color:var(--gold);color:var(--gold);">Admin</button>
     </nav>
   </div>
 </header>
 
 <main>
+  <!-- 1. HOME -->
   <section id="tab-home" class="section active">
     <div class="hero">
-      <div class="hero-badge">ALIERO FOOTBALL ASSOCIATION (AFA) &times; WORLDCLASSQWALLO</div>
-      <h1>Every Player. One Verified Identity.</h1>
-      <p>The official digital player registration, club administration, and QR-code identity verification platform for the 20 participating clubs of the Aliero Football Association (AFA25).</p>
+      <div class="hero-badge">WORLDCLASSQWALLO &bull; ALIERO, KEBBI STATE</div>
+      <h1>Documenting &amp; Elevating Grassroots Football in Aliero</h1>
+      <p>Official digital records, competition tracking, club histories, and Aliero Football Association (AFA) player identity verification — built for Aliero with a vision across Kebbi State.</p>
       <div class="hero-actions">
-        <button class="btn btn-gold" onclick="showTab('verify', document.getElementById('nav-verify'))">Verify a Player ID</button>
-        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('players', document.getElementById('nav-players'))">Browse Players</button>
+        <button class="btn btn-gold" onclick="showTab('verify')">Verify AFA Player ID</button>
+        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('players')">Browse Players</button>
+        <button class="btn btn-outline" style="color:white;border-color:white;" onclick="showTab('competitions')">Competitions</button>
       </div>
     </div>
+
     <div class="grid-4">
       <div class="stat-box"><div class="num" id="home-players">0</div><div class="lbl">Registered Players</div></div>
-      <div class="stat-box gold"><div class="num" id="home-clubs">0</div><div class="lbl">AFA20 Clubs</div></div>
-      <div class="stat-box"><div class="num">U-17 &amp; Senior</div><div class="lbl">Official Categories</div></div>
-      <div class="stat-box gold"><div class="num">19 Dec 2026</div><div class="lbl">Joint Official Launch</div></div>
+      <div class="stat-box gold"><div class="num" id="home-clubs">0</div><div class="lbl">Registered Clubs</div></div>
+      <div class="stat-box"><div class="num">Senior &amp; U17</div><div class="lbl">AFA Categories</div></div>
+      <div class="stat-box gold"><div class="num">4</div><div class="lbl">Official Competitions</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Current &amp; Annual Competitions</h3>
+        <p class="muted" style="margin-bottom:0.65rem;">Official football tournaments hosted across Aliero:</p>
+        <div>
+          <span class="comp-pill">Aliero Premier League (Flagship)</span>
+          <span class="comp-pill">Aliero Champions League</span>
+          <span class="comp-pill">Ramadan Cup</span>
+          <span class="comp-pill">Maraqi Competition (Babbar Sallah)</span>
+        </div>
+        <div style="margin-top:0.85rem;">
+          <button class="btn btn-sm" onclick="showTab('competitions')">View Competition Details</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Upcoming Fixtures &amp; Recent Results</h3>
+        <p class="muted">Match schedules, live score updates, and league tables are managed by authorized AFA &amp; WorldclassQwallo competition administrators.</p>
+        <div style="margin-top:0.85rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="showTab('fixtures')">View Fixtures &amp; Results</button>
+          <button class="btn btn-sm btn-outline" onclick="showTab('live')">Live Scores</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Latest Aliero Football News</h3>
+        <p class="muted">Stay updated on local competition announcements, verified player transfers, match reports, and grassroots football milestones in Aliero.</p>
+        <button class="btn btn-sm" style="margin-top:0.75rem;" onclick="showTab('news')">Read Local News</button>
+      </div>
+      <div class="card">
+        <h3>Official AFA Identity Verification</h3>
+        <p class="muted">Scan the QR code on the back of any official Aliero Football Association (AFA) ID card or enter the player registration number online to verify authenticity.</p>
+        <button class="btn btn-sm btn-gold" style="margin-top:0.75rem;" onclick="showTab('verify')">Open ID Verifier</button>
+      </div>
     </div>
   </section>
 
+  <!-- 2. PLAYERS -->
   <section id="tab-players" class="section">
     <div class="card">
       <h2>Official Player Directory</h2>
+      <p class="muted" style="margin-bottom:0.85rem;">Search verified Senior and U17 players registered under the Aliero Football Association (AFA).</p>
       <div class="form-grid" style="margin-bottom:0.9rem;">
-        <div><label>Search Name or Reg. No.</label><input type="text" id="pub-search" placeholder="e.g. AFA001APR" oninput="loadPublicPlayers()" /></div>
+        <div><label>Search Name or Reg. No.</label><input type="text" id="pub-search" placeholder="e.g. AFA001GFC" oninput="loadPublicPlayers()" /></div>
         <div><label>Club</label><select id="pub-club" onchange="loadPublicPlayers()"><option value="">All Clubs</option></select></div>
-        <div><label>Category</label><select id="pub-cat" onchange="loadPublicPlayers()"><option value="">All</option><option value="U-17">U-17</option><option value="Senior">Senior</option></select></div>
+        <div>
+          <label>Category</label>
+          <select id="pub-cat" onchange="loadPublicPlayers()">
+            <option value="">All Categories</option>
+            <option value="Senior">Senior</option>
+            <option value="U-17">U17</option>
+          </select>
+        </div>
       </div>
       <div class="table-wrap">
-        <table><thead><tr><th>Reg. No.</th><th>Player Name</th><th>Club</th><th>Pos</th><th>Cat</th><th>Age</th><th>Status</th></tr></thead><tbody id="pub-players-body"></tbody></table>
+        <table>
+          <thead>
+            <tr><th>Reg. No.</th><th>Player Name</th><th>Club</th><th>Position</th><th>Category</th><th>Age</th><th>ID Status</th></tr>
+          </thead>
+          <tbody id="pub-players-body"><tr><td colspan="7" class="muted">Loading players...</td></tr></tbody>
+        </table>
       </div>
     </div>
   </section>
 
+  <!-- 3. CLUBS -->
   <section id="tab-clubs" class="section">
     <div class="card">
-      <h2>Participating AFA25 Clubs</h2>
+      <h2>Aliero Football Clubs &amp; Records</h2>
+      <p class="muted" style="margin-bottom:0.85rem;">Directory of registered clubs in Aliero, Kebbi State, including squad counts and historical records.</p>
       <div class="table-wrap">
-        <table><thead><tr><th>Code</th><th>Club Name</th><th>Scope</th><th>U-17</th><th>Senior</th><th>Total</th></tr></thead><tbody id="pub-clubs-body"></tbody></table>
+        <table>
+          <thead>
+            <tr><th>Code</th><th>Club Name</th><th>Scope</th><th>U17</th><th>Senior</th><th>Total Players</th></tr>
+          </thead>
+          <tbody id="pub-clubs-body"><tr><td colspan="6" class="muted">Loading clubs...</td></tr></tbody>
+        </table>
       </div>
     </div>
   </section>
 
+  <!-- 4. LIVE SCORES -->
+  <section id="tab-live" class="section">
+    <div class="card">
+      <h2>Live Match Center <span class="badge badge-live">MATCHDAY</span></h2>
+      <p class="muted" style="margin-bottom:1rem;">Real-time score updates from ongoing matches in Aliero competitions, updated directly by authorized match administrators.</p>
+      <div id="live-matches-container" class="alert alert-ok">No matches are currently live. Check Fixtures &amp; Results for upcoming kick-off times.</div>
+    </div>
+  </section>
+
+  <!-- 5. COMPETITIONS -->
+  <section id="tab-competitions" class="section">
+    <div class="card">
+      <h2>Official Aliero Competitions</h2>
+      <p class="muted" style="margin-bottom:1rem;">WorldclassQwallo tracks formats, standings, fixtures, and winners across Aliero's four major football competitions.</p>
+      <div class="grid-2">
+        <div class="stat-box gold">
+          <div class="num" style="font-size:1.1rem;">1. Aliero Premier League</div>
+          <p class="muted" style="margin-top:0.35rem;">Flagship annual league competition determining the top club in Aliero across a full league table.</p>
+        </div>
+        <div class="stat-box">
+          <div class="num" style="font-size:1.1rem;">2. Aliero Champions League</div>
+          <p class="muted" style="margin-top:0.35rem;">Elite tournament featuring group stages and knockout rounds (Quarter-finals, Semi-finals, and Final).</p>
+        </div>
+        <div class="stat-box">
+          <div class="num" style="font-size:1.1rem;">3. Ramadan Cup</div>
+          <p class="muted" style="margin-top:0.35rem;">Annual Ramadan grassroots competition bringing together clubs and supporters across Aliero.</p>
+        </div>
+        <div class="stat-box gold">
+          <div class="num" style="font-size:1.1rem;">4. Maraqi Competition (Babbar Sallah)</div>
+          <p class="muted" style="margin-top:0.35rem;">Traditional Babbar Sallah festival tournament celebrating community football talent.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. FIXTURES & RESULTS -->
+  <section id="tab-fixtures" class="section">
+    <div class="card">
+      <h2>Fixtures, Results &amp; League Standings</h2>
+      <p class="muted" style="margin-bottom:0.85rem;">Scheduled matches, completed scores, goalscorers, and official competition tables.</p>
+      <div id="fixtures-list" class="muted">Match schedules and standings module is ready for Stage 7 competition data entry.</div>
+    </div>
+  </section>
+
+  <!-- 7. NEWS -->
+  <section id="tab-news" class="section">
+    <div class="card">
+      <h2>Aliero Grassroots Football News</h2>
+      <p class="muted" style="margin-bottom:0.85rem;">Dedicated coverage of Aliero competitions, verified transfers, club announcements, and player achievements.</p>
+      <div id="news-list">
+        <div class="stat-box" style="margin-bottom:0.75rem;">
+          <div class="lbl">Platform Announcement</div>
+          <div class="num" style="font-size:1.05rem;margin:0.25rem 0;">WorldclassQwallo Digital Records System Launches for Aliero Football</div>
+          <p class="muted">WorldclassQwallo has officially commenced digital player documentation, club archiving, and AFA ID verification support across Aliero, Kebbi State.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. ARCHIVES -->
+  <section id="tab-archives" class="section">
+    <div class="card">
+      <h2>Aliero Football Historical Archives</h2>
+      <p class="muted" style="margin-bottom:0.85rem;">Preserving past champions, historical club milestones, and verified football heritage of Aliero. Records lacking primary documentation are clearly labeled as unverified until confirmed.</p>
+      <div id="archives-list" class="muted">Historical tournament winners and club archive records will appear here as verified entries are published.</div>
+    </div>
+  </section>
+
+  <!-- 9. VERIFY PLAYER ID -->
   <section id="tab-verify" class="section">
     <div class="card" style="max-width:520px;margin:auto;">
-      <h2>Official Player ID Verification</h2>
+      <h2>Official AFA Player ID Verification</h2>
+      <p class="muted" style="margin-bottom:0.75rem;">Enter the player's AFA Registration Number (or scan the QR code on the back of their official AFA ID card).</p>
       <div style="display:flex;gap:0.5rem;">
-        <input type="text" id="verify-input" placeholder="e.g. AFA001APR" />
+        <input type="text" id="verify-input" placeholder="e.g. AFA001GFC" />
         <button class="btn" onclick="verifyPlayer()">Verify</button>
       </div>
       <div id="verify-output"></div>
     </div>
   </section>
 
+  <!-- 10. ABOUT WORLDCLASSQWALLO -->
+  <section id="tab-about" class="section">
+    <div class="card">
+      <h2>About WorldclassQwallo</h2>
+      <p style="margin-bottom:0.75rem;"><strong>WorldclassQwallo</strong> is a dedicated digital grassroots football information, identification, and records platform built initially for <strong>Aliero, Kebbi State, Nigeria</strong>, with a long-term vision to serve all local government areas across Kebbi State.</p>
+      <div class="grid-2" style="margin-top:0.85rem;">
+        <div class="stat-box">
+          <div class="num" style="font-size:1rem;">Aliero Football Association (AFA)</div>
+          <p class="muted" style="margin-top:0.35rem;">The official governing and registration authority, owner/issuer of all official AFA Player ID cards, and custodian of official player eligibility.</p>
+        </div>
+        <div class="stat-box gold">
+          <div class="num" style="font-size:1rem;">WorldclassQwallo Technology Platform</div>
+          <p class="muted" style="margin-top:0.35rem;">Provides the digital database, QR verification infrastructure, competition tables, club archives, and local football reporting under AFA's authority.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. CONTACT -->
+  <section id="tab-contact" class="section">
+    <div class="card" style="max-width:600px;margin:auto;">
+      <h2>Contact WorldclassQwallo &amp; AFA Registry</h2>
+      <p class="muted" style="margin-bottom:0.85rem;">For club onboarding, player registration inquiries, historical archive submissions, or lost AFA ID card reports in Aliero, Kebbi State:</p>
+      <div class="stat-box gold" style="margin-bottom:0.85rem;">
+        <div class="lbl">Location</div>
+        <div class="num" style="font-size:1rem;">Aliero Local Government Area, Kebbi State, Nigeria</div>
+      </div>
+      <p class="muted">Club secretaries and tournament organizers can reach out directly to the WorldclassQwallo administrative desk or the Aliero Football Association (AFA) secretariat.</p>
+    </div>
+  </section>
+
+  <!-- 12. ADMIN PORTAL -->
   <section id="tab-admin" class="section">
-    <div id="admin-login-box" class="card" style="max-width:400px;margin:auto;">
-      <h2>Founder &amp; Admin Sign In</h2>
+    <div id="admin-login-box" class="card" style="max-width:420px;margin:auto;">
+      <h2>Administrator Sign In</h2>
+      <p class="muted" style="margin-bottom:0.75rem;">Authorized AFA &amp; WorldclassQwallo administrators only.</p>
       <div id="login-msg"></div>
-      <div style="margin-bottom:0.75rem;"><label>Username</label><input type="text" id="login-user" placeholder="superadmin" /></div>
-      <div style="margin-bottom:1rem;"><label>Password</label><input type="password" id="login-pass" placeholder="••••••••" /></div>
-      
+      <div style="margin-bottom:0.75rem;">
+        <label>Username</label>
+        <input type="text" id="login-user" placeholder="superadmin" />
+      </div>
+      <div style="margin-bottom:1rem;">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="Enter password" onkeydown="if(event.key==='Enter') adminLogin()" />
+      </div>
+      <button class="btn" style="width:100%;" onclick="adminLogin()">Sign In to Dashboard</button>
+    </div>
+
+    <div id="admin-dashboard" style="display:none;">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+        <div>
+          <h2 style="margin:0;">WorldclassQwallo Control Panel</h2>
+          <span class="muted" id="admin-welcome">Signed in</span>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="adminLogout()">Sign Out</button>
+      </div>
+
+      <div class="card">
+        <h3>Quick Player Registration (AFA Registry)</h3>
+        <div id="reg-msg"></div>
+        <div class="form-grid">
+          <div><label>Full Name *</label><input type="text" id="p-name" placeholder="Full Name" /></div>
+          <div><label>Date of Birth *</label><input type="date" id="p-dob" /></div>
+          <div>
+            <label>Category *</label>
+            <select id="p-cat">
+              <option value="Senior">Senior</option>
+              <option value="U-17">U17</option>
+            </select>
+          </div>
+          <div><label>Club *</label><select id="p-club"></select></div>
+          <div>
+            <label>Playing Position *</label>
+            <select id="p-pos">
+              <option value="Goalkeeper">Goalkeeper</option>
+              <option value="Defender">Defender</option>
+              <option value="Midfielder">Midfielder</option>
+              <option value="Forward">Forward</option>
+            </select>
+          </div>
+          <div><label>Passport Photograph *</label><input type="file" id="p-photo" accept="image/*" /></div>
+        </div>
+        <button class="btn btn-gold" style="margin-top:0.85rem;" onclick="registerPlayer()">Register Player &amp; Generate AFA ID</button>
+      </div>
+
+      <div class="card">
+        <h3>Registered Players &amp; AFA PDF ID Cards</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Reg. No.</th><th>Name</th><th>Club</th><th>Cat</th><th>Age</th><th>Status</th><th>AFA ID Card</th></tr>
+            </thead>
+            <tbody id="admin-players-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <strong>WorldclassQwallo</strong> &mdash; Grassroots Football Information, Identification &amp; Records Platform (Aliero, Kebbi State, Nigeria)<br />
+  Official Player IDs issued under the authority of the <strong>Aliero Football Association (AFA)</strong>.
+</footer>
+
+<script>
+  let authToken = localStorage.getItem('wq_token') || '';
+  let allClubs = [];
+
+  function toggleMobileMenu() {
+    document.getElementById('main-nav').classList.toggle('open');
+  }
+
+  function showTab(tabName) {
+    document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+    const target = document.getElementById('tab-' + tabName);
+    if (target) target.classList.add('active');
+    const navBtn = document.getElementById('nav-' + tabName);
+    if (navBtn) navBtn.classList.add('active');
+    document.getElementById('main-nav').classList.remove('open');
+
+    if (tabName === 'players') loadPublicPlayers();
+    if (tabName === 'clubs') loadClubs();
+    if (tabName === 'admin' && authToken) loadAdminDashboard();
+  }
+
+  async function loadStatsAndClubs() {
+    try {
+      const res = await fetch('/api/public/summary');
+      if (res.ok) {
+        const data = await res.json();
+        document.getElementById('home-players').textContent = data.total_players ?? 0;
+        document.getElementById('home-clubs').textContent = data.total_clubs ?? 0;
+      }
+    } catch (e) { console.log('Summary fetch pending:', e); }
+    await loadClubs();
+  }
+
+  async function loadClubs() {
+    try {
+      const res = await fetch('/api/public/clubs');
+      if (!res.ok) return;
+      allClubs = await res.json();
+
+      const pubSelect = document.getElementById('pub-club');
+      const admSelect = document.getElementById('p-club');
+      pubSelect.innerHTML = '<option value="">All Clubs</option>';
+      if (admSelect) admSelect.innerHTML = '';
+
+      allClubs.forEach(c => {
+        pubSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+        if (admSelect) admSelect.innerHTML += `<option value="${c.id}">${c.name} (${c.code})</option>`;
+      });
+
+      const tbody = document.getElementById('pub-clubs-body');
+      if (!allClubs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">No clubs registered yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = allClubs.map(c => `
+        <tr>
+          <td><strong>${c.code}</strong></td>
+          <td>${c.name}</td>
+          <td>${c.scope || 'Aliero'}</td>
+          <td>${c.u17_count ?? 0}</td>
+          <td>${c.senior_count ?? 0}</td>
+          <td><strong>${(c.u17_count ?? 0) + (c.senior_count ?? 0)}</strong></td>
+        </tr>
+      `).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadPublicPlayers() {
+    const search = document.getElementById('pub-search').value.trim();
+    const clubId = document.getElementById('pub-club').value;
+    const cat = document.getElementById('pub-cat').value;
+    const params = new URLSearchParams();
+    if (search) params.append('q', search);
+    if (clubId) params.append('club_id', clubId);
+    if (cat) params.append('category', cat);
+
+    try {
+      const res = await fetch('/api/public/players?' + params.toString());
+      const tbody = document.getElementById('pub-players-body');
+      if (!res.ok) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted">Unable to load players right now.</td></tr>';
+        return;
+      }
+      const players = await res.json();
+      if (!players.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="muted">No matching players found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = players.map(p => `
+        <tr>
+          <td><strong>${p.reg_number}</strong></td>
+          <td>${p.full_name}</td>
+          <td>${p.club_name || '-'}</td>
+          <td>${p.position}</td>
+          <td>${p.category}</td>
+          <td>${p.age} yrs</td>
+          <td><span class="badge ${p.status === 'ACTIVE' ? 'badge-valid' : 'badge-suspended'}">${p.status}</span></td>
+        </tr>
+      `).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function verifyPlayer(codeOverride) {
+    const regNo = (codeOverride || document.getElementById('verify-input').value).trim().toUpperCase();
+    const out = document.getElementById('verify-output');
+    if (!regNo) {
+      out.innerHTML = '<div class="alert alert-err" style="margin-top:0.75rem;">Please enter an AFA Registration Number.</div>';
+      return;
+    }
+    out.innerHTML = '<p class="muted" style="margin-top:0.75rem;">Verifying with AFA registry...</p>';
+    try {
+      const res = await fetch('/api/public/verify/' + encodeURIComponent(regNo));
+      if (!res.ok) {
+        out.innerHTML = '<div class="alert alert-err" style="margin-top:0.75rem;">No official AFA record found for <strong>' + regNo + '</strong>.</div>';
+        return;
+      }
+      const p = await res.json();
+      const isValid = p.status === 'ACTIVE';
+      out.innerHTML = `
+        <div class="verify-box">
+          <div class="verify-head">
+            <img src="/static/assets/afa_logo.png" onerror="this.style.display='none'" alt="AFA" />
+            <div>
+              <strong>ALIERO FOOTBALL ASSOCIATION (AFA)</strong>
+              <div style="font-size:0.74rem;color:var(--gold);">OFFICIAL PLAYER ID VERIFICATION</div>
+            </div>
+          </div>
+          <div class="verify-body">
+            ${p.photo_url ? `<img src="${p.photo_url}" class="verify-photo" alt="Player Photo" />` : ''}
+            <h3>${p.full_name}</h3>
+            <p><strong>Reg. No.:</strong> ${p.reg_number}</p>
+            <p><strong>Club:</strong> ${p.club_name}</p>
+            <p><strong>Category:</strong> ${p.category} &bull; <strong>Position:</strong> ${p.position}</p>
+            <p><strong>Valid Until:</strong> ${p.expiry_date || '3 Years from Issue'}</p>
+            <div style="margin-top:0.65rem;">
+              <span class="badge ${isValid ? 'badge-valid' : 'badge-suspended'}">${isValid ? 'VERIFIED & ACTIVE' : p.status}</span>
+            </div>
+            <p class="muted" style="font-size:0.72rem;margin-top:0.75rem;">Issuing Authority: Aliero Football Association (AFA) &bull; Hosted on WorldclassQwallo</p>
+          </div>
+        </div>
+      `;
+    } catch (e) {
+      out.innerHTML = '<div class="alert alert-err" style="margin-top:0.75rem;">Network error while verifying ID.</div>';
+    }
+  }
+
+  async function adminLogin() {
+    const username = document.getElementById('login-user').value.trim();
+    const password = document.getElementById('login-pass').value;
+    const msg = document.getElementById('login-msg');
+    msg.innerHTML = '';
+
+    const form = new URLSearchParams();
+    form.append('username', username);
+    form.append('password', password);
+
+    try {
+      const res = await fetch('/api/auth/login', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Invalid username or password'}</div>`;
+        return;
+      }
+      authToken = data.access_token;
+      localStorage.setItem('wq_token', authToken);
+      loadAdminDashboard();
+    } catch (e) {
+      msg.innerHTML = '<div class="alert alert-err">Unable to connect to server.</div>';
+    }
+  }
+
+  function adminLogout() {
+    authToken = '';
+    localStorage.removeItem('wq_token');
+    document.getElementById('admin-dashboard').style.display = 'none';
+    document.getElementById('admin-login-box').style.display = 'block';
+  }
+
+  async function loadAdminDashboard() {
+    document.getElementById('admin-login-box').style.display = 'none';
+    document.getElementById('admin-dashboard').style.display = 'block';
+    try {
+      const res = await fetch('/api/admin/players', {
+        headers: { 'Authorization': 'Bearer ' + authToken }
+      });
+      if (res.status === 401) { adminLogout(); return; }
+      const players = await res.json();
+      const tbody = document.getElementById('admin-players-body');
+      tbody.innerHTML = players.map(p => `
+        <tr>
+          <td><strong>${p.reg_number}</strong></td>
+          <td>${p.full_name}</td>
+          <td>${p.club_name || '-'}</td>
+          <td>${p.category}</td>
+          <td>${p.age}</td>
+          <td>${p.status}</td>
+          <td><a class="btn btn-sm btn-gold" href="/api/admin/players/${p.id}/card?token=${authToken}" target="_blank">Download PDF</a></td>
+        </tr>
+      `).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function registerPlayer() {
+    const msg = document.getElementById('reg-msg');
+    const fd = new FormData();
+    fd.append('full_name', document.getElementById('p-name').value.trim());
+    fd.append('dob', document.getElementById('p-dob').value);
+    fd.append('category', document.getElementById('p-cat').value);
+    fd.append('club_id', document.getElementById('p-club').value);
+    fd.append('position', document.getElementById('p-pos').value);
+    const photoFile = document.getElementById('p-photo').files[0];
+    if (photoFile) fd.append('photo', photoFile);
+
+    try {
+      const res = await fetch('/api/admin/players', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + authToken },
+        body: fd
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.innerHTML = `<div class="alert alert-err">${data.detail || 'Registration failed'}</div>`;
+        return;
+      }
+      msg.innerHTML = `<div class="alert alert-ok">Registered <strong>${data.full_name}</strong> (${data.reg_number})!</div>`;
+      loadAdminDashboard();
+      loadStatsAndClubs();
+    } catch (e) {
+      msg.innerHTML = '<div class="alert alert-err">Error submitting player registration.</div>';
+    }
+  }
+
+  // Handle direct QR code scan links like ?verify=AFA001GFC
+  window.addEventListener('DOMContentLoaded', () => {
+    loadStatsAndClubs();
+    loadPublicPlayers();
+    const params = new URLSearchParams(window.location.search);
+    const verifyCode = params.get('verify');
+    if (verifyCode) {
+      document.getElementById('verify-input').value = verifyCode;
+      showTab('verify');
+      verifyPlayer(verifyCode);
+    }
+  });
+</script>
+</body>
+</html>
