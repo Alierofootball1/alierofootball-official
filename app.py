@@ -1,9 +1,11 @@
 import os
 import shutil
+import hashlib
+import hmac
+import secrets
 from datetime import datetime, date
 from typing import Optional
 import jwt
-from passlib.context import CryptContext
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +34,23 @@ def get_db():
         db.close()
 
 
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
+    return f"pbkdf2${salt}${dk.hex()}"
+
+
+def verify_password(plain_password: str, stored_hash: str) -> bool:
+    if not stored_hash or not stored_hash.startswith("pbkdf2$"):
+        return False
+    try:
+        _, salt, hex_hash = stored_hash.split("$", 2)
+        dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 100_000)
+        return hmac.compare_digest(dk.hex(), hex_hash)
+    except Exception:
+        return False
+
+
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
@@ -53,6 +72,7 @@ class Club(Base):
     founded_year = Column(String(20), default="Unverified")
     history = Column(Text, default="")
     achievements = Column(Text, default="")
+    logo_path = Column(String(255), nullable=True)
     is_suspended = Column(Integer, default=0)
     players = relationship("Player", back_populates="club")
 
@@ -65,7 +85,7 @@ class Player(Base):
     date_of_birth = Column(Date, nullable=False)
     club_id = Column(Integer, ForeignKey("clubs.id"), nullable=False)
     position = Column(String(30), nullable=False)
-    category = Column(String(15), nullable=False)  # Senior or U17
+    category = Column(String(15), nullable=False)
     indigene_lga = Column(String(80), default="Aliero", nullable=False)
     phone_number = Column(String(25), default="", nullable=False)
     years_of_experience = Column(Integer, default=0)
@@ -115,7 +135,6 @@ Base.metadata.create_all(bind=engine)
 
 
 def run_safe_migrations():
-    """Safely adds new Stage 4/5 columns to existing SQLite/Postgres tables without losing data."""
     insp = inspect(engine)
     with engine.begin() as conn:
         if "players" in insp.get_table_names():
@@ -130,16 +149,18 @@ def run_safe_migrations():
                 conn.execute(text("ALTER TABLE clubs ADD COLUMN history TEXT DEFAULT ''"))
             if "achievements" not in ccols:
                 conn.execute(text("ALTER TABLE clubs ADD COLUMN achievements TEXT DEFAULT ''"))
+            if "logo_path" not in ccols:
+                conn.execute(text("ALTER TABLE clubs ADD COLUMN logo_path VARCHAR(255)"))
 
 
 run_safe_migrations()
 
 os.makedirs("uploads/players", exist_ok=True)
+os.makedirs("uploads/clubs", exist_ok=True)
 os.makedirs("static/assets", exist_ok=True)
 
 SECRET_KEY = os.getenv("AFA_SECRET_KEY", "alierofootball-worldclassqwallo-2026-secret")
 REG_PREFIX = os.getenv("AFA_REG_PREFIX", "AFA")
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
@@ -152,7 +173,6 @@ def add_three_years(issue_date: date) -> date:
     try:
         return issue_date.replace(year=issue_date.year + 3)
     except ValueError:
-        # Handle Feb 29 leap year safely
         return issue_date.replace(year=issue_date.year + 3, day=28)
 
 
@@ -180,28 +200,31 @@ def generate_unique_reg_number(db: Session, club_code: str, custom_reg: Optional
 
 
 def seed_initial_data():
+    default_pw = os.getenv("SUPERADMIN_PASSWORD", "AFA2026Launch!")
     with SessionLocal() as db:
-        if not db.query(User).filter(User.username == "superadmin").first():
+        admin = db.query(User).filter(User.username == "superadmin").first()
+        if not admin:
             db.add(User(
                 username="superadmin",
                 full_name="Founder - WorldclassQwallo & AFA",
-                password_hash=pwd_context.hash(os.getenv("SUPERADMIN_PASSWORD", "AFA2026Launch!")),
+                password_hash=hash_password(default_pw),
                 role="Super Administrator",
             ))
-            db.commit()
+        elif not admin.password_hash.startswith("pbkdf2$"):
+            admin.password_hash = hash_password(default_pw)
+        db.commit()
 
-        # Seed starter Aliero clubs only if database has 0 clubs
         if db.query(Club).count() == 0:
             starter_clubs = [
-                ("Gidan Gona FC", "GFC"),
-                ("Aliero United FC", "AUF"),
-                ("Sabon Gari FC", "SGF"),
-                ("Kashin Zama FC", "KZF"),
-                ("Danwarai FC", "DWF"),
-                ("Jiga Birni FC", "JBF"),
+                ("Gidan Gona FC", "GFC", "Both"),
+                ("Aliero United FC", "AUF", "Both"),
+                ("Sabon Gari FC", "SGF", "Both"),
+                ("Kashin Zama FC", "KZF", "Both"),
+                ("Danwarai FC", "DWF", "Both"),
+                ("Jiga Birni FC", "JBF", "Both"),
             ]
-            for cname, ccode in starter_clubs:
-                db.add(Club(name=cname, code=ccode, category_scope="Both", location="Aliero, Kebbi State"))
+            for cname, ccode, cscope in starter_clubs:
+                db.add(Club(name=cname, code=ccode, category_scope=cscope, location="Aliero, Kebbi State"))
             db.commit()
 
 
@@ -258,8 +281,11 @@ def serve_home():
 
 @app.post("/api/auth/login")
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.username == form_data.username.strip(), User.is_active == 1).first()
-    if not user or not pwd_context.verify(form_data.password, user.password_hash):
+    uname = form_data.username.strip()
+    if uname.lower() in ["superadmin", "worldclassqwallo"]:
+        uname = "superadmin"
+    user = db.query(User).filter(User.username == uname, User.is_active == 1).first()
+    if not user or not verify_password(form_data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid username or password")
     token = jwt.encode({"sub": user.username, "role": user.role}, SECRET_KEY, algorithm="HS256")
     return {
@@ -292,13 +318,61 @@ def public_clubs(db: Session = Depends(get_db)):
             "code": c.code,
             "scope": c.category_scope,
             "location": c.location,
-            "founded_year": c.founded_year,
-            "history": c.history,
-            "achievements": c.achievements,
+            "founded_year": c.founded_year or "Unverified",
+            "history": c.history or "",
+            "achievements": c.achievements or "",
+            "logo_url": f"/{c.logo_path.lstrip('/')}" if c.logo_path else None,
             "u17_count": u17,
             "senior_count": sen,
         })
     return out
+
+
+@app.post("/api/admin/clubs")
+async def admin_create_club(
+    name: str = Form(...),
+    code: str = Form(...),
+    category_scope: str = Form("Both"),
+    founded_year: str = Form("Unverified"),
+    history: str = Form(""),
+    achievements: str = Form(""),
+    logo: Optional[UploadFile] = File(None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_roles(user, ["Super Administrator", "Registration Administrator"])
+    clean_name = name.strip()
+    clean_code = code.strip().upper()[:5]
+    if not clean_name or len(clean_code) < 2:
+        raise HTTPException(status_code=400, detail="Club name and 2-5 letter club code are required.")
+    if db.query(Club).filter((Club.name == clean_name) | (Club.code == clean_code)).first():
+        raise HTTPException(status_code=400, detail="A club with this name or code already exists.")
+
+    saved_logo = None
+    if logo and logo.filename:
+        ext = os.path.splitext(logo.filename)[1].lower() or ".png"
+        if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
+            raise HTTPException(status_code=400, detail="Club logo must be JPG, PNG, or WEBP.")
+        dest = f"uploads/clubs/{clean_code}{ext}"
+        with open(dest, "wb") as f:
+            shutil.copyfileobj(logo.file, f)
+        saved_logo = dest
+
+    club = Club(
+        name=clean_name,
+        code=clean_code,
+        category_scope=category_scope,
+        location="Aliero, Kebbi State",
+        founded_year=(founded_year or "Unverified").strip(),
+        history=(history or "").strip(),
+        achievements=(achievements or "").strip(),
+        logo_path=saved_logo,
+    )
+    db.add(club)
+    db.commit()
+    db.refresh(club)
+    log_audit(db, user.username, "REGISTER_CLUB", clean_code, f"Added club {clean_name} ({category_scope})")
+    return {"id": club.id, "name": club.name, "code": club.code}
 
 
 @app.get("/api/public/players")
@@ -350,7 +424,6 @@ def verify_player_id(reg_number: str, db: Session = Depends(get_db)):
     eff_status = "EXPIRED" if p.expiry_date < date.today() else p.status
     public_status = "ACTIVE" if eff_status in ["ACTIVE", "VALID"] else eff_status
 
-    # Strictly expose ONLY non-sensitive public verification fields
     return {
         "reg_number": p.registration_number,
         "full_name": p.full_name,
@@ -475,53 +548,6 @@ async def admin_register_player(
         "full_name": new_player.full_name,
         "expiry_date": exp_dt.strftime("%d %b %Y"),
     }
-
-
-@app.put("/api/admin/players/{player_id}")
-def admin_update_player(
-    player_id: int,
-    club_id: Optional[int] = Form(None),
-    position: Optional[str] = Form(None),
-    status: Optional[str] = Form(None),
-    indigene_lga: Optional[str] = Form(None),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    require_roles(user, ["Super Administrator", "Registration Administrator"])
-    p = db.query(Player).filter(Player.id == player_id).first()
-    if not p:
-        raise HTTPException(status_code=404, detail="Player not found.")
-
-    changes = []
-    if club_id and club_id != p.club_id:
-        new_club = db.query(Club).filter(Club.id == club_id).first()
-        if not new_club:
-            raise HTTPException(status_code=404, detail="Target club not found.")
-        old_club_name = p.club.name if p.club else "Unknown"
-        p.club_id = new_club.id
-        db.add(PlayerHistory(
-            player_id=p.id,
-            club_name=new_club.name,
-            position=position or p.position,
-            season_or_period=f"Transferred {date.today().strftime('%d %b %Y')}",
-            notes=f"Transferred from {old_club_name} to {new_club.name}",
-        ))
-        changes.append(f"Club: {old_club_name} -> {new_club.name}")
-
-    if position and position.strip() != p.position:
-        changes.append(f"Position: {p.position} -> {position.strip()}")
-        p.position = position.strip()
-
-    if status and status.strip().upper() in ["ACTIVE", "SUSPENDED", "EXPIRED"]:
-        changes.append(f"Status: {p.status} -> {status.strip().upper()}")
-        p.status = status.strip().upper()
-
-    if indigene_lga and indigene_lga.strip():
-        p.indigene_lga = indigene_lga.strip()
-
-    db.commit()
-    log_audit(db, user.username, "UPDATE_PLAYER", p.registration_number, "; ".join(changes) or "Profile updated")
-    return {"message": "Player record updated while preserving history.", "reg_number": p.registration_number}
 
 
 @app.get("/api/admin/players/{player_id}/card")
