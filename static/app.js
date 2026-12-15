@@ -315,7 +315,7 @@ async function verifyPlayer(codeOverride) {
     out.innerHTML = `
       <div class="verify-box">
         <div class="verify-head">
-          <img src="/static/assets/afa_logo.png" onerror="this.style.display='none'" alt="AFA" />
+          <img src="/static/afa_logo.png" onerror="this.style.display='none'" alt="AFA" />
           <div>
             <strong>ALIERO FOOTBALL ASSOCIATION (AFA)</strong>
             <div style="font-size:0.74rem;color:var(--gold);">OFFICIAL PLAYER ID VERIFICATION</div>
