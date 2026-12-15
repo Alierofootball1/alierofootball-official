@@ -34,9 +34,9 @@ def draw_afa_logo(c, x: float, y: float, size: float, alpha: float = 1.0):
     c.saveState()
     c.setFillAlpha(alpha)
     logo_candidates = [
-        "static/assets/afa_logo.png",
-        "static/assets/afa_crest.png",
-        "static/assets/website_logo.png",
+        "static/afa_logo.png",
+        "static/afa_crest.png",
+        "static/website_logo.png",
     ]
     found = next((p for p in logo_candidates if os.path.exists(p)), None)
     if found:
