@@ -2,12 +2,11 @@ fastapi
 uvicorn
 sqlalchemy
 psycopg2-binary
+psycopg[binary]
 pydantic
 python-multipart
 qrcode[pil]
 reportlab
 pillow
-passlib[bcrypt]
-bcrypt
 PyJWT
 cloudinary
