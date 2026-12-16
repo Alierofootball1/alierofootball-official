@@ -64,3 +64,7 @@ footer { background:var(--navy); color:var(--white); text-align:center; padding:
 .social-links { display:flex; justify-content:center; flex-wrap:wrap; gap:0.55rem; }
 .social-links a { display:inline-flex; align-items:center; gap:0.35rem; background:var(--navy-mid); color:var(--gold); border:1px solid var(--gold); padding:0.42rem 0.85rem; border-radius:99px; font-size:0.8rem; font-weight:700; text-decoration:none; }
 .social-links a:hover { background:var(--gold); color:var(--navy); }
+#tab-home.active {
+  min-height: 68vh;
+  background: url('/static/wq_logo.png') center center / 320px 320px no-repeat;
+}
