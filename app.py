@@ -302,10 +302,7 @@ def require_roles(user: User, allowed_roles: list[str]):
 def log_audit(db: Session, actor: str, action: str, target: str, details: str = ""):
     db.add(AuditLog(actor=actor, action=action, target=target, details=details))
     db.commit()
-
-@app.get("/")
-def serve_home():
-    return FileResponse("static/index.html")
+    
 
 @app.get("/health", include_in_schema=False)
 def health_check():
@@ -732,3 +729,24 @@ def robots_txt():
 def sitemap_xml():
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org"><url><loc>https://WorldclassQwallo.onrender.com</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
     return Response(content=xml, media_type="application/xml")
+from fastapi.responses import HTMLResponse
+
+SOCIAL_ITEMS = [
+    ("wq-fb", "Facebook", "SOCIAL_FB"),
+    ("wq-ig", "Instagram", "SOCIAL_IG"),
+    ("wq-yt", "YouTube", "SOCIAL_YT"),
+    ("wq-x", "X", "SOCIAL_X"),
+    ("wq-tt", "TikTok", "SOCIAL_TT"),
+    ("wq-th", "Threads", "SOCIAL_TH"),
+]
+
+@app.get("/", response_class=HTMLResponse)
+def serve_home():
+    with open("static/index.html", "r", encoding="utf-8") as f:
+        html = f.read()
+    links = "".join(
+        f'<a class="wq-soc {cls}" href="{os.getenv(env_key, "#")}" target="_blank" rel="noopener" aria-label="{label}"></a>'
+        for cls, label, env_key in SOCIAL_ITEMS
+    )
+    footer = f'<footer class="wq-footer">{links}</footer>'
+    return html.replace("</body>", f"{footer}</body>")
