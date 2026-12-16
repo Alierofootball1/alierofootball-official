@@ -68,3 +68,13 @@ footer { background:var(--navy); color:var(--white); text-align:center; padding:
   min-height: 68vh;
   background: url('/static/wq_logo.png') center center / 320px 320px no-repeat;
 }
+.wq-footer { background:var(--navy); border-top:3px solid var(--gold); padding:1.15rem 1rem; margin-top:auto; display:flex; justify-content:center; flex-wrap:wrap; gap:0.75rem; }
+.wq-soc { width:42px; height:42px; border-radius:50%; background:var(--navy-mid); border:1.5px solid var(--gold); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+.wq-soc:hover { background:var(--gold); transform:translateY(-2px); }
+.wq-soc::before { content:""; width:20px; height:20px; display:block; background-repeat:no-repeat; background-position:center; background-size:contain; }
+.wq-fb::before { background-image:url("https://simpleicons.org"); }
+.wq-ig::before { background-image:url("https://simpleicons.org"); }
+.wq-yt::before { background-image:url("https://simpleicons.org"); }
+.wq-x::before { background-image:url("https://simpleicons.org"); }
+.wq-tt::before { background-image:url("https://simpleicons.org"); }
+.wq-th::before { background-image:url("https://simpleicons.org"); }
