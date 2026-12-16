@@ -709,9 +709,9 @@ def admin_export_backup(token: str = Query(...), db: Session = Depends(get_db)):
 
 @app.get("/robots.txt", include_in_schema=False)
 def robots_txt():
-    return Response(content="User-agent: *\nAllow: /\nSitemap: https://onrender.com", media_type="text/plain")
+    return Response(content="User-agent: *\nAllow: /\nSitemap: https://WorldclassQwallo.onrender.com", media_type="text/plain")
 
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap_xml():
-    xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org"><url><loc>https://onrender.com</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
+    xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org"><url><loc>https://WorldclassQwallo.onrender.com</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
     return Response(content=xml, media_type="application/xml")
