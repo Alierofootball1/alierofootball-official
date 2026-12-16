@@ -697,3 +697,53 @@ window.addEventListener('DOMContentLoaded', () => {
     verifyPlayer(verifyCode);
   }
 });
+document.addEventListener("DOMContentLoaded", function () {
+  var bar = document.createElement("div");
+  bar.className = "wq-bottom-nav";
+
+  var leftTabs = [
+    { id: "news", label: "News", ico: "ico-news" },
+    { id: "players", label: "Players", ico: "ico-players" }
+  ];
+  var rightTabs = [
+    { id: "clubs", label: "Clubs", ico: "ico-clubs" },
+    { id: "fixtures", label: "Fixtures/Table", ico: "ico-fixtures" }
+  ];
+
+  function makeBtn(t) {
+    var b = document.createElement("button");
+    b.className = "wq-bnav-btn";
+    b.setAttribute("data-bnav", t.id);
+    var sp = document.createElement("span");
+    sp.className = "wq-bnav-ico " + t.ico;
+    var tx = document.createElement("span");
+    tx.textContent = t.label;
+    b.appendChild(sp);
+    b.appendChild(tx);
+    b.onclick = function () {
+      if (typeof showTab === "function") showTab(t.id);
+      document.querySelectorAll(".wq-bnav-btn").forEach(function (x) {
+        x.classList.toggle("active", x.getAttribute("data-bnav") === t.id);
+      });
+    };
+    return b;
+  }
+
+  leftTabs.forEach(function (t) { bar.appendChild(makeBtn(t)); });
+
+  var centerBtn = document.createElement("button");
+  centerBtn.className = "wq-bnav-center";
+  centerBtn.setAttribute("aria-label", "Home");
+  var logoImg = document.createElement("img");
+  logoImg.src = "/static/wq_logo.png";
+  logoImg.alt = "WorldclassQwallo";
+  centerBtn.appendChild(logoImg);
+  centerBtn.onclick = function () {
+    if (typeof showTab === "function") showTab("home");
+    document.querySelectorAll(".wq-bnav-btn").forEach(function (x) { x.classList.remove("active"); });
+  };
+  bar.appendChild(centerBtn);
+
+  rightTabs.forEach(function (t) { bar.appendChild(makeBtn(t)); });
+  document.body.appendChild(bar);
+});
