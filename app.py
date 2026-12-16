@@ -750,3 +750,31 @@ def serve_home():
     )
     footer = f'<footer class="wq-footer">{links}</footer>'
     return html.replace("</body>", f"{footer}</body>")
+from PIL import Image, ImageDraw, ImageFont
+
+def build_brand_icons():
+    os.makedirs("static/icons", exist_ok=True)
+    specs = [
+        ("fb.png", "#1877F2", "f"),
+        ("ig.png", "#E4405F", "IG"),
+        ("yt.png", "#FF0000", "▶"),
+        ("x.png", "#000000", "X"),
+        ("tt.png", "#000000", "♪"),
+        ("th.png", "#000000", "@"),
+        ("news.png", "#E5A93C", "N"),
+        ("players.png", "#E5A93C", "P"),
+        ("clubs.png", "#E5A93C", "C"),
+        ("fixtures.png", "#E5A93C", "F"),
+    ]
+    for fname, bg, glyph in specs:
+        path = os.path.join("static/icons", fname)
+        img = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        draw.rounded_rectangle([4, 4, 92, 92], radius=24, fill=bg)
+        font = ImageFont.load_default(size=46)
+        bbox = draw.textbbox((0, 0), glyph, font=font)
+        w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        draw.text(((96 - w) / 2 - bbox[0], (96 - h) / 2 - bbox[1]), glyph, fill="#FFFFFF" if bg != "#E5A93C" else "#0B1F3A", font=font)
+        img.save(path, "PNG")
+
+build_brand_icons()
