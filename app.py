@@ -13,11 +13,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import StreamingResponse, FileResponse, JSONResponse, Response
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from sqlalchemy import create_engine, Column, Integer, String, Date, DateTime, ForeignKey, Float, Text, inspect, text
+from sqlalchemy import create_engine, Column, Integer, String, Date, DateTime, ForeignKey, Text, inspect, text
 from sqlalchemy.orm import sessionmaker, declarative_base, relationship, Session
 
 from pdf_cards import build_afa_id_pdf
 
+PUBLIC_SITE_URL = os.getenv("PUBLIC_SITE_URL", "https://onrender.com").rstrip("/")
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./alierofootball.db")
 if SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
     SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgres://", "postgresql://", 1)
@@ -305,6 +306,19 @@ def log_audit(db: Session, actor: str, action: str, target: str, details: str = 
 @app.get("/")
 def serve_home():
     return FileResponse("static/index.html")
+
+@app.get("/health", include_in_schema=False)
+def health_check():
+    return {"status": "ok"}
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots_txt():
+    return Response(content=f"User-agent: *\nAllow: /\nSitemap: {PUBLIC_SITE_URL}/sitemap.xml\n", media_type="text/plain")
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml():
+    xml = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org"><url><loc>{PUBLIC_SITE_URL}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
+    return Response(content=xml, media_type="application/xml")
 
 @app.post("/api/auth/login")
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
@@ -706,12 +720,3 @@ def admin_export_backup(token: str = Query(...), db: Session = Depends(get_db)):
     }
     log_audit(db, user.username, "EXPORT_BACKUP", "FULL_JSON", f"Exported {len(payload['players'])} players")
     return JSONResponse(content=payload, headers={"Content-Disposition": f'attachment; filename="WorldclassQwallo_Backup_{date.today().isoformat()}.json"'})
-
-@app.get("/robots.txt", include_in_schema=False)
-def robots_txt():
-    return Response(content="User-agent: *\nAllow: /\nSitemap: https://WorldclassQwallo.onrender.com", media_type="text/plain")
-
-@app.get("/sitemap.xml", include_in_schema=False)
-def sitemap_xml():
-    xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org"><url><loc>https://WorldclassQwallo.onrender.com</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
-    return Response(content=xml, media_type="application/xml")
