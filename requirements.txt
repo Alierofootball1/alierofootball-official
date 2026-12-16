@@ -10,3 +10,4 @@ pillow
 passlib[bcrypt]
 bcrypt
 PyJWT
+cloudinary
