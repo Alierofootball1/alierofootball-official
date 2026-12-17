@@ -750,6 +750,7 @@ def serve_home():
     )
     footer = f'<footer class="wq-footer">{links}</footer>'
     return html.replace("</body>", f"{footer}</body>")
+    
 from PIL import Image, ImageDraw, ImageFont
 
 def build_brand_icons():
