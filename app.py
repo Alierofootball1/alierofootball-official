@@ -723,13 +723,13 @@ def health_check():
 
 @app.get("/robots.txt", include_in_schema=False)
 def robots_txt():
-    site = "https://" + "https://onrender.com"
+    site = "https://" + "https://WorldclassQwallo.onrender.com"
     return Response(content=f"User-agent: *\nAllow: /\nSitemap: {site}/sitemap.xml\n", media_type="text/plain")
 
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap_xml():
     ns = "http://www." + "sitemaps.org/schemas/sitemap/0.9"
-    site = "https://" + "https://onrender.com"
+    site = "https://" + "https://WorldclassQwallo.onrender.com"
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="{ns}">'
@@ -738,8 +738,6 @@ def sitemap_xml():
     )
     return Response(content=xml, media_type="application/xml")
 
-    )
-    return Response(content=xml, media_type="application/xml")
 SOCIAL_ITEMS = [
     ("wq-fb", "Facebook", "SOCIAL_FB"),
     ("wq-ig", "Instagram", "SOCIAL_IG"),
