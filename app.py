@@ -727,10 +727,14 @@ def robots_txt():
 
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap_xml():
-    xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://sitemaps.org"><url><loc>https://WorldclassQwallo.onrender.com</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>'
+    ns = "http://www." + "sitemaps.org/schemas/sitemap/0.9"
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="{ns}">'
+        f'<url><loc>{PUBLIC_SITE_URL}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>'
+        '</urlset>'
+    )
     return Response(content=xml, media_type="application/xml")
-from fastapi.responses import HTMLResponse
-
 SOCIAL_ITEMS = [
     ("wq-fb", "Facebook", "SOCIAL_FB"),
     ("wq-ig", "Instagram", "SOCIAL_IG"),
