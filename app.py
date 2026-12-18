@@ -731,10 +731,11 @@ def sitemap_xml():
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="{ns}">'
-        f'<url><loc>{PUBLIC_SITE_URL}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>'
+        '<url><loc>https://onrender.com</loc><changefreq>daily</changefreq><priority>1.0</priority></url>'
         '</urlset>'
     )
     return Response(content=xml, media_type="application/xml")
+
 SOCIAL_ITEMS = [
     ("wq-fb", "Facebook", "SOCIAL_FB"),
     ("wq-ig", "Instagram", "SOCIAL_IG"),
