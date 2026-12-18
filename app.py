@@ -737,8 +737,6 @@ def sitemap_xml():
     )
     return Response(content=xml, media_type="application/xml")
 
-    return Response(content=xml, media_type="application/xml")
-
 SOCIAL_ITEMS = [
     ("wq-fb", "Facebook", "SOCIAL_FB"),
     ("wq-ig", "Instagram", "SOCIAL_IG"),
