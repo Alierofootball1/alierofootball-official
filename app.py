@@ -724,7 +724,6 @@ def health_check():
 @app.get("/robots.txt", include_in_schema=False)
 def robots_txt():
     return Response(content="User-agent: *\nAllow: /\nSitemap: https://WorldclassQwallo.onrender.com", media_type="text/plain")
-
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap_xml():
     ns = "http://www." + "sitemaps.org/schemas/sitemap/0.9"
