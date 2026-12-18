@@ -728,12 +728,15 @@ def robots_txt():
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap_xml():
     ns = "http://www." + "sitemaps.org/schemas/sitemap/0.9"
+    site = "https://worldclassqwallo." + "https://WorldclassQwallo.onrender.com"
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<urlset xmlns="{ns}">'
-        '<url><loc>https://onrender.com</loc><changefreq>daily</changefreq><priority>1.0</priority></url>'
+        f'<url><loc>{site}</loc><changefreq>daily</changefreq><priority>1.0</priority></url>'
         '</urlset>'
     )
+    return Response(content=xml, media_type="application/xml")
+
     return Response(content=xml, media_type="application/xml")
 
 SOCIAL_ITEMS = [
