@@ -746,6 +746,8 @@ SOCIAL_ITEMS = [
     ("wq-tt", "TikTok", "SOCIAL_TT"),
     ("wq-th", "Threads", "SOCIAL_TH"),
 ]
+from fastapi.responses import HTMLResponse
+
 @app.get("/", response_class=HTMLResponse)
 def serve_home():
     with open("static/index.html", "r", encoding="utf-8") as f:
